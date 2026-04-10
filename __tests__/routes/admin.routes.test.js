@@ -6,19 +6,19 @@ describe('Admin Routes', () => {
 
   beforeEach(() => {
     jest.resetModules();
-    jest.mock('../src/controllers/admin.controller');
-    jest.mock('../src/middlewares/auth', () =>
+    jest.mock('../../src/controllers/admin.controller');
+    jest.mock('../../src/middlewares/auth', () =>
       jest.fn(() => (req, res, next) => {
         req.user = { id: 1, email: 'admin@example.com', roles: ['admin'] };
         next();
       })
     );
-    jest.mock('../src/middlewares/permission', () => ({
+    jest.mock('../../src/middlewares/permission', () => ({
       requireRole: (...roles) => (req, res, next) => next(),
       requirePermission: (...perms) => (req, res, next) => next(),
     }));
 
-    adminController = require('../src/controllers/admin.controller');
+    adminController = require('../../src/controllers/admin.controller');
 
     const controllerMethods = [
       'getUserList', 'getUserDetail', 'updateUserStatus', 'updateUserRole',
@@ -28,7 +28,7 @@ describe('Admin Routes', () => {
       adminController[method] = jest.fn((req, res) => res.json({ code: 0, data: {} }));
     });
 
-    const adminRoutes = require('../src/routes/admin.routes');
+    const adminRoutes = require('../../src/routes/admin.routes');
     app = express();
     app.use(express.json());
     app.use('/api/admin', adminRoutes);

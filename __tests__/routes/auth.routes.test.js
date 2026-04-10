@@ -10,27 +10,27 @@ describe('Auth Routes', () => {
 
   beforeEach(() => {
     jest.resetModules();
-    jest.mock('../src/controllers/auth.controller');
-    jest.mock('../src/validators/auth.validator');
-    jest.mock('../src/middlewares/validator', () =>
-      jest.fn((schema) => (req, res, next) => next())
-    );
-    jest.mock('../src/middlewares/auth', () =>
+    jest.mock('../../src/controllers/auth.controller');
+    jest.mock('../../src/validators/auth.validator');
+    jest.mock('../../src/middlewares/validator', () => ({
+      validate: (schema) => (req, res, next) => next(),
+    }));
+    jest.mock('../../src/middlewares/auth', () =>
       jest.fn(() => (req, res, next) => {
         req.user = { id: 1, email: 'test@example.com', roles: ['user'] };
         next();
       })
     );
-    jest.mock('../src/middlewares/rateLimiter', () => ({
+    jest.mock('../../src/middlewares/rateLimiter', () => ({
       loginLimiter: (req, res, next) => next(),
       apiLimiter: (req, res, next) => next(),
     }));
 
-    authController = require('../src/controllers/auth.controller');
-    authValidator = require('../src/validators/auth.validator');
-    validateMock = require('../src/middlewares/validator');
-    authMiddlewareMock = require('../src/middlewares/auth');
-    loginLimiter = require('../src/middlewares/rateLimiter').loginLimiter;
+    authController = require('../../src/controllers/auth.controller');
+    authValidator = require('../../src/validators/auth.validator');
+    validateMock = require('../../src/middlewares/validator');
+    authMiddlewareMock = require('../../src/middlewares/auth');
+    loginLimiter = require('../../src/middlewares/rateLimiter').loginLimiter;
 
     authController.register = jest.fn((req, res) => res.json({ code: 0, message: '注册成功' }));
     authController.login = jest.fn((req, res) => res.json({ code: 0, message: '登录成功' }));
@@ -40,7 +40,7 @@ describe('Auth Routes', () => {
     authController.resetPassword = jest.fn((req, res) => res.json({ code: 0, message: '密码重置成功' }));
     authController.getMe = jest.fn((req, res) => res.json({ code: 0, data: { id: 1 } }));
 
-    const authRoutes = require('../src/routes/auth.routes');
+    const authRoutes = require('../../src/routes/auth.routes');
     app = express();
     app.use(express.json());
     app.use('/api/auth', authRoutes);

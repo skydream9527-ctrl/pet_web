@@ -6,23 +6,23 @@ describe('User Routes', () => {
 
   beforeEach(() => {
     jest.resetModules();
-    jest.mock('../src/controllers/user.controller');
-    jest.mock('../src/validators/user.validator', () => ({
+    jest.mock('../../src/controllers/user.controller');
+    jest.mock('../../src/validators/user.validator', () => ({
       updateProfileSchema: {},
       updatePasswordSchema: {},
       addressSchema: {},
     }));
-    jest.mock('../src/middlewares/validator', () =>
-      jest.fn((schema) => (req, res, next) => next())
-    );
-    jest.mock('../src/middlewares/auth', () =>
+    jest.mock('../../src/middlewares/validator', () => ({
+      validate: (schema) => (req, res, next) => next(),
+    }));
+    jest.mock('../../src/middlewares/auth', () =>
       jest.fn(() => (req, res, next) => {
         req.user = { id: 1, email: 'test@example.com', roles: ['user'] };
         next();
       })
     );
 
-    userController = require('../src/controllers/user.controller');
+    userController = require('../../src/controllers/user.controller');
 
     const controllerMethods = [
       'getProfile', 'updateProfile', 'updatePassword', 'deleteAccount',
@@ -34,7 +34,7 @@ describe('User Routes', () => {
       userController[method] = jest.fn((req, res) => res.json({ code: 0, data: {} }));
     });
 
-    const userRoutes = require('../src/routes/user.routes');
+    const userRoutes = require('../../src/routes/user.routes');
     app = express();
     app.use(express.json());
     app.use('/api/user', userRoutes);

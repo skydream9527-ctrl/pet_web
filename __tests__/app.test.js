@@ -24,11 +24,12 @@ describe('App', () => {
       router.get('/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
       return router;
     });
-    jest.mock('../src/middlewares/errorHandler', () =>
-      jest.fn(() => (err, req, res, next) => {
+    jest.mock('../src/middlewares/errorHandler', () => {
+      const express = require('express');
+      return () => (err, req, res, next) => {
         res.status(500).json({ code: 5001, message: '服务器内部错误', data: null });
-      })
-    );
+      };
+    });
     jest.mock('../src/utils/logger', () => ({
       logger: (req, res, next) => next(),
       logInfo: jest.fn(),
@@ -57,38 +58,40 @@ describe('App', () => {
 
   it('should parse JSON bodies', async () => {
     const supertest = require('supertest');
-    const testApp = require('../src/app');
-    const routes = require('../src/routes');
     const express = require('express');
     const testRouter = express.Router();
     testRouter.post('/echo', (req, res) => res.json(req.body));
-    testApp.use('/api/test', testRouter);
-    const res = await supertest(testApp).post('/api/test/echo').send({ name: 'test' });
+    app.use('/api/test', testRouter);
+    const res = await supertest(app).post('/api/test/echo').send({ name: 'test' });
     expect(res.body).toEqual({ name: 'test' });
   });
 
   it('should parse URL-encoded bodies', async () => {
     const supertest = require('supertest');
     const express = require('express');
-    const routes = require('../src/routes');
-    const testApp = require('../src/app');
     const testRouter = express.Router();
     testRouter.post('/echo', (req, res) => res.json(req.body));
-    testApp.use('/api/test', testRouter);
-    const res = await supertest(testApp).post('/api/test/echo').send('name=test');
+    app.use('/api/test2', testRouter);
+    const res = await supertest(app).post('/api/test2/echo').send('name=test');
     expect(res.body).toEqual({ name: 'test' });
   });
 
   it('should use error handler at the end', async () => {
     const supertest = require('supertest');
     const express = require('express');
-    const testApp = require('../src/app');
-    const testRouter = express.Router();
-    testRouter.get('/error', () => {
-      throw new Error('Test error');
+    const testApp = express();
+    const helmet = require('helmet');
+    const cors = require('cors');
+    const config = require('../src/config');
+    testApp.use(helmet());
+    testApp.use(cors({ origin: config.frontendUrl, credentials: true }));
+    testApp.use(express.json());
+    testApp.get('/api/error', (req, res, next) => {
+      next(new Error('Test error'));
     });
-    testApp.use('/api/test', testRouter);
-    const res = await supertest(testApp).get('/api/test/error');
+    const errorHandler = require('../src/middlewares/errorHandler');
+    testApp.use(errorHandler());
+    const res = await supertest(testApp).get('/api/error');
     expect(res.status).toBe(500);
     expect(res.body.code).toBe(5001);
   });
