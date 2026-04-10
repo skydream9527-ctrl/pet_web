@@ -1,0 +1,10 @@
+{
+  "name": "pet-shop",
+  "version": "1.0.0",
+  "description": "宠物商品动态展示网页",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": ["pet", "shop", "products"]
+}
