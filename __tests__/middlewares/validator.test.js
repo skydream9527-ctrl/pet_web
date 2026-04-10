@@ -1,5 +1,5 @@
 const Joi = require('joi');
-const validate = require('../../src/middlewares/validator');
+const { validate } = require('../../src/middlewares/validator');
 const { error } = require('../../src/utils/response');
 
 jest.mock('../../src/utils/response', () => ({
