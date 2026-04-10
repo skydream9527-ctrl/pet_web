@@ -1,0 +1,95 @@
+describe('App', () => {
+  let app;
+
+  beforeEach(() => {
+    jest.resetModules();
+    jest.mock('../src/config/database', () => ({
+      connectDB: jest.fn().mockResolvedValue(undefined),
+    }));
+    jest.mock('../src/config/redis', () => ({
+      connectRedis: jest.fn().mockResolvedValue(undefined),
+      getClient: jest.fn(() => null),
+    }));
+    jest.mock('../src/config/email', () => ({
+      verifyConnection: jest.fn().mockResolvedValue(true),
+    }));
+    jest.mock('../src/config', () => ({
+      port: 3000,
+      frontendUrl: 'http://localhost:5173',
+      env: 'test',
+    }));
+    jest.mock('../src/routes', () => {
+      const express = require('express');
+      const router = express.Router();
+      router.get('/health', (req, res) => res.json({ status: 'ok', timestamp: new Date().toISOString() }));
+      return router;
+    });
+    jest.mock('../src/middlewares/errorHandler', () =>
+      jest.fn(() => (err, req, res, next) => {
+        res.status(500).json({ code: 5001, message: '服务器内部错误', data: null });
+      })
+    );
+    jest.mock('../src/utils/logger', () => ({
+      logger: (req, res, next) => next(),
+      logInfo: jest.fn(),
+      logError: jest.fn(),
+    }));
+
+    app = require('../src/app');
+  });
+
+  it('should export an express app', () => {
+    expect(app).toBeDefined();
+    expect(app.listen).toBeDefined();
+  });
+
+  it('should have security middleware (helmet)', async () => {
+    const supertest = require('supertest');
+    const res = await supertest(app).get('/api/health');
+    expect(res.headers).toHaveProperty('x-dns-prefetch-control');
+  });
+
+  it('should have CORS configured', async () => {
+    const supertest = require('supertest');
+    const res = await supertest(app).get('/api/health');
+    expect(res.headers).toHaveProperty('access-control-allow-origin');
+  });
+
+  it('should parse JSON bodies', async () => {
+    const supertest = require('supertest');
+    const testApp = require('../src/app');
+    const routes = require('../src/routes');
+    const express = require('express');
+    const testRouter = express.Router();
+    testRouter.post('/echo', (req, res) => res.json(req.body));
+    testApp.use('/api/test', testRouter);
+    const res = await supertest(testApp).post('/api/test/echo').send({ name: 'test' });
+    expect(res.body).toEqual({ name: 'test' });
+  });
+
+  it('should parse URL-encoded bodies', async () => {
+    const supertest = require('supertest');
+    const express = require('express');
+    const routes = require('../src/routes');
+    const testApp = require('../src/app');
+    const testRouter = express.Router();
+    testRouter.post('/echo', (req, res) => res.json(req.body));
+    testApp.use('/api/test', testRouter);
+    const res = await supertest(testApp).post('/api/test/echo').send('name=test');
+    expect(res.body).toEqual({ name: 'test' });
+  });
+
+  it('should use error handler at the end', async () => {
+    const supertest = require('supertest');
+    const express = require('express');
+    const testApp = require('../src/app');
+    const testRouter = express.Router();
+    testRouter.get('/error', () => {
+      throw new Error('Test error');
+    });
+    testApp.use('/api/test', testRouter);
+    const res = await supertest(testApp).get('/api/test/error');
+    expect(res.status).toBe(500);
+    expect(res.body.code).toBe(5001);
+  });
+});
