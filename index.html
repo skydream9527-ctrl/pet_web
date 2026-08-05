@@ -3,514 +3,142 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>宠物优品 - 专业宠物用品购物平台</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <title>Pet Companion 🐾 — 温暖宠物领养与护理平台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --bg-card: #1e293b;
+      --accent: #f43f5e;
+      --accent-glow: rgba(244, 63, 94, 0.25);
+      --text: #f8fafc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg-dark); color: var(--text); line-height: 1.6; }
+
+    header {
+      background: rgba(30, 41, 59, 0.8); backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255,255,255,0.1); padding: 16px 32px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .brand { font-size: 20px; font-weight: 800; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+
+    .container { max-width: 1100px; margin: 32px auto; padding: 0 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; margin-top: 24px; }
+    
+    .pet-card {
+      background: var(--bg-card); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px;
+      padding: 20px; display: flex; flex-direction: column; justify-content: space-between;
+      transition: all 0.3s ease;
+    }
+    .pet-card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 12px 30px var(--accent-glow); }
+    .pet-name { font-size: 18px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+    .pet-info { font-size: 13px; color: #94a3b8; margin-bottom: 12px; }
+
+    .btn-adopt {
+      background: var(--accent); color: #fff; border: none; font-weight: 700;
+      padding: 10px; border-radius: 8px; cursor: pointer; font-size: 14px; width: 100%;
+    }
+
+    /* Adoption Form Drawer */
+    .drawer {
+      position: fixed; top: 0; right: -420px; width: 400px; height: 100vh;
+      background: #161e2e; border-left: 1px solid rgba(255,255,255,0.1);
+      padding: 32px; z-index: 200; transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: -10px 0 40px rgba(0,0,0,0.5);
+    }
+    .drawer.active { right: 0; }
+    .form-group { margin-bottom: 16px; text-align: left; }
+    .form-group label { display: block; font-size: 13px; margin-bottom: 6px; color: #94a3b8; }
+    .form-group input, .form-group textarea {
+      width: 100%; background: #090d16; border: 1px solid rgba(255,255,255,0.15);
+      color: #fff; padding: 10px 14px; border-radius: 8px; outline: none; font-size: 14px;
+    }
+  </style>
 </head>
 <body>
-  <!-- Top Navigation Bar -->
-  <header class="amazon-header">
-    <div class="header-top">
-      <div class="container header-top-content">
-        <div class="logo-section">
-          <span class="logo-icon">🐾</span>
-          <span class="logo-text">宠物优品</span>
-        </div>
-        
-        <div class="deliver-to">
-          <span class="deliver-icon">📍</span>
-          <div class="deliver-text">
-            <span class="deliver-small">配送至</span>
-            <span class="deliver-address">中国大陆</span>
-          </div>
-        </div>
 
-        <div class="search-bar">
-          <select class="search-category" id="searchCategory">
-            <option value="all">全部</option>
-            <option value="food">食品</option>
-            <option value="medicine">药品</option>
-            <option value="toy">玩具</option>
-          </select>
-          <input type="text" id="searchInput" placeholder="搜索宠物用品...">
-          <button id="searchBtn">🔍</button>
-        </div>
-
-        <div class="header-actions">
-          <div class="action-item" id="langSelector">
-            <span class="action-icon">🇨🇳</span>
-            <span class="action-text">中文</span>
-          </div>
-          <div class="action-item" id="accountMenu">
-            <span class="action-small">你好，请登录</span>
-            <span class="action-bold">账户与列表</span>
-          </div>
-          <div class="action-item" id="ordersLink">
-            <span class="action-small">退换货</span>
-            <span class="action-bold">我的订单</span>
-          </div>
-          <div class="action-item cart-action" id="cartIcon">
-            <span class="cart-icon-large">🛒</span>
-            <span class="cart-badge" id="cartBadge">0</span>
-            <span class="action-bold">购物车</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Sub Navigation -->
-    <div class="header-sub">
-      <div class="container header-sub-content">
-        <button class="sub-menu-btn">☰ 全部分类</button>
-        <a href="#" class="sub-link active" data-category="all">今日特卖</a>
-        <a href="#" class="sub-link" data-category="food">宠物食品</a>
-        <a href="#" class="sub-link" data-category="toy">宠物玩具</a>
-        <a href="#" class="sub-link" data-category="medicine">健康护理</a>
-        <a href="#" class="sub-link">新品上市</a>
-        <a href="#" class="sub-link">会员中心</a>
-        <a href="#" class="sub-link">客服帮助</a>
-      </div>
-    </div>
+  <header>
+    <div class="brand">🐾 Pet Companion</div>
+    <div>已帮助 <strong style="color:var(--accent);">142</strong> 只流浪宠物找到温暖的家</div>
   </header>
 
-  <!-- Hero Banner Carousel -->
-  <section class="hero-banner">
-    <div class="carousel-container">
-      <div class="carousel-track" id="carouselTrack">
-        <div class="carousel-slide active" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-          <div class="slide-content">
-            <span class="slide-emoji">🐕</span>
-            <div class="slide-text">
-              <h2>宠物食品大促</h2>
-              <p>精选主粮零食，低至5折起</p>
-              <button class="slide-btn">立即选购</button>
-            </div>
-          </div>
-        </div>
-        <div class="carousel-slide" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-          <div class="slide-content">
-            <span class="slide-emoji">🐱</span>
-            <div class="slide-text">
-              <h2>猫咪专属特惠</h2>
-              <p>猫粮、猫砂、玩具一站式购齐</p>
-              <button class="slide-btn">查看详情</button>
-            </div>
-          </div>
-        </div>
-        <div class="carousel-slide" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
-          <div class="slide-content">
-            <span class="slide-emoji">💊</span>
-            <div class="slide-text">
-              <h2>健康护理专区</h2>
-              <p>驱虫、营养品，守护爱宠健康</p>
-              <button class="slide-btn">了解更多</button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <button class="carousel-btn prev" id="carouselPrev">❮</button>
-      <button class="carousel-btn next" id="carouselNext">❯</button>
-      <div class="carousel-dots" id="carouselDots">
-        <span class="dot active"></span>
-        <span class="dot"></span>
-        <span class="dot"></span>
-      </div>
-    </div>
-  </section>
+  <div class="container">
+    <h2 style="font-size:24px; font-weight:800; margin-bottom:8px;">🐶 待领养毛孩子列表</h2>
+    <p style="color:#94a3b8; font-size:14px;">用领养代替购买，给予每一个小生命一次被爱拥抱的机会。</p>
 
-  <!-- Category Cards Section -->
-  <section class="category-cards">
-    <div class="container">
-      <div class="category-grid">
-        <div class="category-card" data-category="food">
-          <h3>🍖 宠物食品</h3>
-          <div class="category-image-grid">
-            <span class="cat-img">🐕</span>
-            <span class="cat-img">🐶</span>
-            <span class="cat-img">🐱</span>
-            <span class="cat-img">🐈</span>
-          </div>
-          <a href="#" class="category-link">查看更多</a>
-        </div>
-        <div class="category-card" data-category="toy">
-          <h3>🧸 宠物玩具</h3>
-          <div class="category-image-grid">
-            <span class="cat-img">🦴</span>
-            <span class="cat-img">🐭</span>
-            <span class="cat-img">🎾</span>
-            <span class="cat-img">🪀</span>
-          </div>
-          <a href="#" class="category-link">查看更多</a>
-        </div>
-        <div class="category-card" data-category="medicine">
-          <h3>💊 健康护理</h3>
-          <div class="category-image-grid">
-            <span class="cat-img">💉</span>
-            <span class="cat-img">🧬</span>
-            <span class="cat-img">🌿</span>
-            <span class="cat-img">🩹</span>
-          </div>
-          <a href="#" class="category-link">查看更多</a>
-        </div>
-        <div class="category-card deal-card">
-          <h3>⏰ 今日特卖</h3>
-          <div class="deal-timer">
-            <span class="timer-label">距离结束</span>
-            <span class="timer-value" id="dealTimer">08:45:32</span>
-          </div>
-          <div class="deal-preview">
-            <span class="deal-emoji">🎁</span>
-            <span class="deal-discount">低至3折</span>
-          </div>
-          <a href="#" class="category-link">查看所有特卖</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Main Content Area -->
-  <main class="main-content">
-    <div class="container">
-      <!-- Sidebar Filters -->
-      <aside class="filters-sidebar">
-        <div class="filter-box">
-          <h4>商品分类</h4>
-          <ul class="filter-list">
-            <li><button class="filter-link active" data-category="all">全部商品</button></li>
-            <li><button class="filter-link" data-category="food">宠物食品</button></li>
-            <li><button class="filter-link" data-category="medicine">健康护理</button></li>
-            <li><button class="filter-link" data-category="toy">宠物玩具</button></li>
-          </ul>
-        </div>
-
-        <div class="filter-box">
-          <h4>宠物类型</h4>
-          <ul class="filter-list">
-            <li><button class="filter-link active" data-subcategory="all">全部</button></li>
-            <li><button class="filter-link" data-subcategory="dog">🐕 狗狗</button></li>
-            <li><button class="filter-link" data-subcategory="cat">🐱 猫咪</button></li>
-            <li><button class="filter-link" data-subcategory="all-pets">🌟 通用</button></li>
-          </ul>
-        </div>
-
-        <div class="filter-box">
-          <h4>价格区间</h4>
-          <div class="price-filter">
-            <input type="number" id="priceMin" placeholder="¥ 最低价" min="0">
-            <span>-</span>
-            <input type="number" id="priceMax" placeholder="¥ 最高价" min="0">
-            <button class="price-apply" id="priceApply">确认</button>
-          </div>
-        </div>
-
-        <div class="filter-box">
-          <h4>评分</h4>
-          <ul class="filter-list rating-filter">
-            <li><button class="filter-link" data-rating="4">⭐⭐⭐⭐ 及以上</button></li>
-            <li><button class="filter-link" data-rating="3">⭐⭐⭐ 及以上</button></li>
-            <li><button class="filter-link" data-rating="2">⭐⭐ 及以上</button></li>
-          </ul>
-        </div>
-
-        <div class="filter-box">
-          <h4>配送方式</h4>
-          <ul class="filter-list">
-            <li><label class="checkbox-label"><input type="checkbox" id="freeShipping"> 免运费</label></li>
-            <li><label class="checkbox-label"><input type="checkbox" id="primeOnly"> 会员专享</label></li>
-          </ul>
-        </div>
-      </aside>
-
-      <!-- Products Section -->
-      <section class="products-area">
-        <div class="products-header">
-          <div class="results-info">
-            <h2 id="categoryTitle">全部商品</h2>
-            <span class="results-count" id="resultsCount">共 0 件商品</span>
-          </div>
-          <div class="sort-section">
-            <span class="sort-label">排序:</span>
-            <select id="sortSelect" class="sort-select">
-              <option value="default">综合推荐</option>
-              <option value="sales">销量优先</option>
-              <option value="price-asc">价格: 从低到高</option>
-              <option value="price-desc">价格: 从高到低</option>
-              <option value="rating">客户评分</option>
-              <option value="newest">最新上架</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Featured Deal Banner -->
-        <div class="featured-deal" id="featuredDeal">
-          <span class="deal-badge">限时特惠</span>
-          <div class="featured-deal-content">
-            <span class="featured-emoji">🎉</span>
-            <div class="featured-text">
-              <h3>新用户首单立减 ¥20</h3>
-              <p>满 ¥99 即可使用，快来选购吧！</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Products Grid -->
-        <div id="productsContainer" class="products-grid"></div>
-
-        <!-- Loading -->
-        <div id="loadingIndicator" class="loading">
-          <div class="loading-spinner"></div>
-          <span>加载中...</span>
-        </div>
-
-        <!-- No Results -->
-        <div id="noResults" class="no-results" style="display: none;">
-          <div class="no-results-pets">
-            <span>🐕</span>
-            <span>🐱</span>
-            <span>🐶</span>
-          </div>
-          <span class="no-results-icon">😿</span>
-          <h3>没有找到符合条件的商品</h3>
-          <p>换个条件试试吧~</p>
-          <button id="resetFilters">🔄 重置筛选条件</button>
-        </div>
-
-        <!-- Pagination -->
-        <div class="pagination" id="pagination">
-          <button class="page-btn disabled">上一页</button>
-          <button class="page-btn active">1</button>
-          <button class="page-btn">2</button>
-          <button class="page-btn">3</button>
-          <span class="page-ellipsis">...</span>
-          <button class="page-btn">下一页</button>
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <!-- Product Detail Modal -->
-  <div id="productModal" class="modal">
-    <div class="modal-content">
-      <span class="modal-close">&times;</span>
-      <div class="modal-body">
-        <div class="modal-image">
-          <img class="product-emoji" id="modalEmoji" src="" alt="">
-          <div class="modal-image-badges">
-            <span class="badge-hot">热销</span>
-            <span class="badge-prime">会员价</span>
-          </div>
-        </div>
-        <div class="modal-info">
-          <h2 id="modalName"></h2>
-          <div class="modal-rating">
-            <span class="stars" id="modalStars"></span>
-            <span class="rating-count" id="modalRatingCount"></span>
-          </div>
-          <div class="modal-price-section">
-            <span class="deal-tag">限时特惠</span>
-            <div class="modal-price">
-              <span class="price-symbol">¥</span>
-              <span class="price-main" id="modalPrice"></span>
-              <span class="price-cents" id="modalPriceCents"></span>
-            </div>
-            <span class="original-price" id="modalOriginalPrice"></span>
-            <span class="discount" id="modalDiscount"></span>
-          </div>
-          <div class="modal-tags" id="modalTags"></div>
-          <p class="modal-desc" id="modalDesc"></p>
-          <div class="modal-stats">
-            <span>📈 已售: <strong id="modalSales"></strong></span>
-            <span class="stock-status" id="modalStock"></span>
-          </div>
-          <div class="modal-delivery">
-            <span class="delivery-icon">🚚</span>
-            <span>免费配送</span>
-            <span class="delivery-date">预计明天送达</span>
-          </div>
-          <div class="modal-actions">
-            <button class="btn-add-cart" id="addToCartBtn">🛒 加入购物车</button>
-            <button class="btn-buy-now">⚡ 立即购买</button>
-            <button class="btn-wishlist">❤️ 收藏</button>
-          </div>
-        </div>
-      </div>
+    <div class="grid" id="petGrid">
     </div>
   </div>
 
-  <!-- Cart Overlay & Sidebar -->
-  <div id="cartOverlay" class="cart-overlay"></div>
-  <div id="cartSidebar" class="cart-sidebar">
-    <div class="cart-header">
-      <h3>🛒 购物车 (<span id="cartCount">0</span>)</h3>
-      <span class="cart-close" id="cartClose">&times;</span>
+  <!-- Adoption Drawer -->
+  <div class="drawer" id="adoptDrawer">
+    <h3 style="font-size:20px; font-weight:800; margin-bottom:16px; color:var(--accent);" id="drawerTitle">领养申请</h3>
+    <div class="form-group">
+      <label>申请人姓名</label>
+      <input type="text" id="applicantName" placeholder="例如: 张先生" />
     </div>
-    <div class="cart-items" id="cartItems">
-      <div class="empty-cart" id="emptyCart">
-        <div class="empty-cart-pets">
-          <span>🐾</span>
-          <span>🐕</span>
-          <span>🐱</span>
-        </div>
-        <span class="empty-cart-icon">🛒</span>
-        <h3>购物车是空的</h3>
-        <p>快去挑选心仪的宠物用品吧~</p>
-        <button class="btn-primary" id="continueShopping">🐾 去逛逛</button>
-      </div>
+    <div class="form-group">
+      <label>联系电话</label>
+      <input type="tel" id="applicantPhone" placeholder="138xxxx..." />
     </div>
-    <div class="cart-footer" id="cartFooter" style="display: none;">
-      <div class="cart-summary">
-        <div class="summary-row">
-          <span>商品数量:</span>
-          <span id="cartTotalItems">0</span>
-        </div>
-        <div class="summary-row">
-          <span>商品总价:</span>
-          <span class="total-price" id="cartTotalPrice">¥0.00</span>
-        </div>
-        <div class="summary-row discount-row">
-          <span>优惠金额:</span>
-          <span class="discount-amount" id="cartDiscount">-¥0.00</span>
-        </div>
-        <div class="summary-row final-row">
-          <span>应付金额:</span>
-          <span class="final-price" id="cartFinalPrice">¥0.00</span>
-        </div>
-      </div>
-      <button class="btn-checkout" id="checkoutBtn">💳 去结算</button>
+    <div class="form-group">
+      <label>养宠经验 / 居住环境说明</label>
+      <textarea id="applicantDesc" rows="4" placeholder="是否有封闭阳台、同住人员意见等..."></textarea>
     </div>
+    <button class="btn-adopt" onclick="submitApplication()">提交领养申请 📝</button>
+    <button class="btn-adopt" style="background:transparent; border:1px solid rgba(255,255,255,0.2); margin-top:8px;" onclick="closeDrawer()">取消</button>
   </div>
 
-  <!-- Checkout Modal -->
-  <div id="checkoutModal" class="modal">
-    <div class="modal-content checkout-modal">
-      <span class="modal-close" id="checkoutClose">&times;</span>
-      <div class="checkout-body">
-        <h2>📋 确认订单</h2>
-        <div class="checkout-section">
-          <h3>📦 收货信息</h3>
-          <form id="checkoutForm" class="checkout-form">
-            <div class="form-row">
-              <div class="form-group">
-                <label>收货人</label>
-                <input type="text" id="customerName" placeholder="请输入姓名" required>
-              </div>
-              <div class="form-group">
-                <label>手机号</label>
-                <input type="tel" id="customerPhone" placeholder="请输入手机号" required>
-              </div>
-            </div>
-            <div class="form-group">
-              <label>详细地址</label>
-              <textarea id="customerAddress" placeholder="请输入详细地址" rows="3" required></textarea>
-            </div>
-          </form>
-        </div>
-        <div class="checkout-section">
-          <h3>🛍️ 商品清单</h3>
-          <div id="checkoutItems" class="checkout-items"></div>
-        </div>
-        <div class="checkout-section">
-          <h3>💰 订单汇总</h3>
-          <div class="order-summary">
-            <div class="summary-row">
-              <span>商品总额:</span>
-              <span id="orderSubtotal">¥0.00</span>
-            </div>
-            <div class="summary-row">
-              <span>运费:</span>
-              <span id="orderShipping">¥0.00</span>
-            </div>
-            <div class="summary-row discount-row">
-              <span>优惠:</span>
-              <span class="discount-amount" id="orderDiscount">-¥0.00</span>
-            </div>
-            <div class="summary-row final-row">
-              <span>应付总额:</span>
-              <span class="final-price" id="orderTotal">¥0.00</span>
-            </div>
+  <script>
+    const PETS = [
+      { id: 1, name: "咪咪 🐱", breed: "英短蓝猫", age: "1 岁", tags: "性格温顺 · 已绝育", likes: 24 },
+      { id: 2, name: "旺财 🐶", breed: "柯基犬", age: "8 个月", tags: "活泼好动 · 已打疫苗", likes: 38 },
+      { id: 3, name: "雪球 🐰", breed: "垂耳兔", age: "5 个月", tags: "安静乖巧 · 会用便盆", likes: 19 }
+    ];
+
+    function renderPets() {
+      const grid = document.getElementById('petGrid');
+      grid.innerHTML = PETS.map(p => `
+        <div class="pet-card">
+          <div>
+            <div class="pet-name">${p.name}</div>
+            <div class="pet-info">${p.breed} · ${p.age}</div>
+            <p style="font-size:13px; color:#94a3b8; margin-bottom:16px;">${p.tags}</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-adopt" style="flex:1;" onclick="openDrawer('${p.name}')">申请领养 🐾</button>
+            <button class="btn-adopt" style="width:auto; background:rgba(255,255,255,0.1);" onclick="likePet(${p.id})">❤️ ${p.likes}</button>
           </div>
         </div>
-        <div class="checkout-actions">
-          <button class="btn-secondary" id="backToCart">返回购物车</button>
-          <button class="btn-primary" id="submitOrder">✅ 提交订单</button>
-        </div>
-      </div>
-    </div>
-  </div>
+      `).join('');
+    }
 
-  <!-- Order Success Modal -->
-  <div id="orderSuccessModal" class="modal">
-    <div class="modal-content success-modal">
-      <div class="success-content">
-        <span class="success-icon">✅</span>
-        <h2>订单提交成功!</h2>
-        <p class="order-id">订单号: <strong id="orderId"></strong></p>
-        <p class="order-message">我们将尽快为您安排发货，请保持手机畅通</p>
-        <div class="success-actions">
-          <button class="btn-primary" id="continueShoppingSuccess">继续购物</button>
-        </div>
-      </div>
-    </div>
-  </div>
+    function likePet(id) {
+      const p = PETS.find(x => x.id === id);
+      if (p) { p.likes++; renderPets(); }
+    }
 
-  <!-- Toast -->
-  <div id="toast" class="toast"></div>
+    function openDrawer(name) {
+      document.getElementById('drawerTitle').innerText = '申请领养 —— ' + name;
+      document.getElementById('adoptDrawer').classList.add('active');
+    }
 
-  <!-- Footer -->
-  <footer class="amazon-footer">
-    <div class="footer-back-top" id="backToTop">
-      <span>回到顶部</span>
-    </div>
-    <div class="footer-main">
-      <div class="container footer-grid">
-        <div class="footer-column">
-          <h4>了解我们</h4>
-          <ul>
-            <li><a href="#">关于宠物优品</a></li>
-            <li><a href="#">联系我们</a></li>
-            <li><a href="#">加入我们</a></li>
-            <li><a href="#">新闻中心</a></li>
-          </ul>
-        </div>
-        <div class="footer-column">
-          <h4>购物指南</h4>
-          <ul>
-            <li><a href="#">购物流程</a></li>
-            <li><a href="#">会员介绍</a></li>
-            <li><a href="#">常见问题</a></li>
-            <li><a href="#">联系客服</a></li>
-          </ul>
-        </div>
-        <div class="footer-column">
-          <h4>配送方式</h4>
-          <ul>
-            <li><a href="#">配送范围</a></li>
-            <li><a href="#">配送费用</a></li>
-            <li><a href="#">配送时间</a></li>
-            <li><a href="#">验货与签收</a></li>
-          </ul>
-        </div>
-        <div class="footer-column">
-          <h4>售后服务</h4>
-          <ul>
-            <li><a href="#">退换货政策</a></li>
-            <li><a href="#">退换货流程</a></li>
-            <li><a href="#">价格保护</a></li>
-            <li><a href="#">投诉建议</a></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <div class="container">
-        <div class="footer-logos">
-          <span class="footer-logo">🐾 宠物优品</span>
-        </div>
-        <p>© 2024 宠物优品 版权所有 | 联系电话: 400-888-8888</p>
-        <p class="footer-update">数据更新时间: <span id="updateTime"></span></p>
-      </div>
-    </div>
-  </footer>
+    function closeDrawer() {
+      document.getElementById('adoptDrawer').classList.remove('active');
+    }
 
-  <script src="/js/app.js"></script>
+    function submitApplication() {
+      const name = document.getElementById('applicantName').value;
+      if (!name) { alert('请填写您的姓名！'); return; }
+      alert('🎉 领养申请已成功提交！我们的志愿工作人员将在 24 小时内与您联系！');
+      closeDrawer();
+    }
+
+    renderPets();
+  </script>
 </body>
 </html>
