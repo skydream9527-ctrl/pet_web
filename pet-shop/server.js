@@ -75,19 +75,19 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`========================================\n`);
 });
 
-// Handle graceful shutdown - ignore signals to keep server running
-// process.on('SIGTERM', () => {
-//   console.log('收到 SIGTERM 信号，正在关闭服务器...');
-//   server.close(() => {
-//     console.log('服务器已关闭');
-//     process.exit(0);
-//   });
-// });
+// Handle graceful shutdown
+process.on('SIGTERM', () => {
+  console.log('收到 SIGTERM 信号，正在关闭服务器...');
+  server.close(() => {
+    console.log('服务器已关闭');
+    process.exit(0);
+  });
+});
 
-// process.on('SIGINT', () => {
-//   console.log('\n收到 SIGINT 信号，正在关闭服务器...');
-//   server.close(() => {
-//     console.log('服务器已关闭');
-//     process.exit(0);
-//   });
-// });
+process.on('SIGINT', () => {
+  console.log('\n收到 SIGINT 信号，正在关闭服务器...');
+  server.close(() => {
+    console.log('服务器已关闭');
+    process.exit(0);
+  });
+});
