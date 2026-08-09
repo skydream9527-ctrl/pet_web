@@ -18,6 +18,20 @@ async function initPermissions() {
     { name: 'order:cancel', description: '取消订单', module: 'order' },
     { name: 'stats:view', description: '查看统计数据', module: 'stats' },
     { name: 'stats:export', description: '导出数据', module: 'stats' },
+    // 宠物养成权限
+    { name: 'pet:read', description: '查看宠物', module: 'pet' },
+    { name: 'pet:adopt', description: '领养宠物', module: 'pet' },
+    { name: 'pet:update', description: '更新宠物形象', module: 'pet' },
+    { name: 'pet:delete', description: '放弃宠物', module: 'pet' },
+    { name: 'pet:feed', description: '喂食宠物', module: 'pet' },
+    { name: 'pet:play', description: '陪宠物玩耍', module: 'pet' },
+    { name: 'task:read', description: '查看任务', module: 'task' },
+    { name: 'task:assign', description: '派遣任务', module: 'task' },
+    { name: 'task:claim', description: '领取任务奖励', module: 'task' },
+    // 电商扩展权限
+    { name: 'shop:read', description: '浏览商品', module: 'shop' },
+    { name: 'shop:buy', description: '购买商品', module: 'shop' },
+    { name: 'shop:manage', description: '管理商品', module: 'shop' },
   ];
 
   const results = [];

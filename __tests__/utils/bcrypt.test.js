@@ -12,8 +12,8 @@ describe('Bcrypt Utils', () => {
   });
 
   describe('SALT_ROUNDS', () => {
-    it('is set to 10', () => {
-      expect(bcryptUtils.SALT_ROUNDS).toBe(10);
+    it('is set to 12', () => {
+      expect(bcryptUtils.SALT_ROUNDS).toBe(12);
     });
   });
 
@@ -23,7 +23,7 @@ describe('Bcrypt Utils', () => {
 
       const result = await bcryptUtils.hashPassword(password);
 
-      expect(bcrypt.hash).toHaveBeenCalledWith(password, 10);
+      expect(bcrypt.hash).toHaveBeenCalledWith(password, 12);
       expect(result).toBe(hashedPassword);
     });
   });

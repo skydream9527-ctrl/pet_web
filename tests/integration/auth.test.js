@@ -47,6 +47,16 @@ const mockModels = {
     create: jest.fn(),
   },
 };
+// 为 mock model 添加 Sequelize 关联方法（shop/pet-game 模块 require 时调用）
+Object.values(mockModels).forEach((m) => {
+  if (m && typeof m === 'object' && !Array.isArray(m)) {
+    m.hasMany = m.hasMany || jest.fn();
+    m.belongsTo = m.belongsTo || jest.fn();
+    m.belongsToMany = m.belongsToMany || jest.fn();
+    m.hasOne = m.hasOne || jest.fn();
+  }
+});
+
 
 const mockRedisClient = {
   connect: jest.fn().mockResolvedValue(undefined),
@@ -262,17 +272,16 @@ describe('Integration: Auth API', () => {
 
   describe('POST /api/auth/refresh-token', () => {
     it('should refresh tokens successfully', async () => {
-      const token = generateToken({ userId: 1, email: 'user@test.com' });
+      const refreshToken = generateToken({ userId: 1, email: 'user@test.com' }, '7d');
       mockRedisClient.get.mockImplementation((key) => {
         if (key.startsWith('blacklist:')) return Promise.resolve(null);
-        return Promise.resolve('stored-refresh-token');
+        return Promise.resolve(refreshToken);
       });
       mockModels.User.findByPk.mockResolvedValue(mockUser());
 
       const res = await request(app)
         .post('/api/auth/refresh-token')
-        .set('Authorization', `Bearer ${token}`)
-        .send({ refreshToken: 'stored-refresh-token' });
+        .send({ refreshToken });
 
       expect(res.status).toBe(200);
       expect(res.body.code).toBe(0);
@@ -338,10 +347,11 @@ describe('Integration: Auth API', () => {
       expect(res.body.message).toBe('退出成功');
     });
 
-    it('should return 401 without token', async () => {
+    it('should return 200 without token (logout is public)', async () => {
       const res = await request(app).post('/api/auth/logout');
-      expect(res.status).toBe(401);
-      expect(res.body.code).toBe(1005);
+      expect(res.status).toBe(200);
+      expect(res.body.code).toBe(0);
+      expect(res.body.message).toBe('退出成功');
     });
   });
 });

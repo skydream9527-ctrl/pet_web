@@ -23,6 +23,16 @@ const mockModels = {
   History: { findAll: jest.fn(), create: jest.fn(), destroy: jest.fn() },
   PasswordReset: { findOne: jest.fn(), create: jest.fn() },
 };
+// 为 mock model 添加 Sequelize 关联方法（shop/pet-game 模块 require 时调用）
+Object.values(mockModels).forEach((m) => {
+  if (m && typeof m === 'object' && !Array.isArray(m)) {
+    m.hasMany = m.hasMany || jest.fn();
+    m.belongsTo = m.belongsTo || jest.fn();
+    m.belongsToMany = m.belongsToMany || jest.fn();
+    m.hasOne = m.hasOne || jest.fn();
+  }
+});
+
 
 const mockRedisClient = {
   connect: jest.fn().mockResolvedValue(undefined),

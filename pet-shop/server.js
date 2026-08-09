@@ -2,7 +2,9 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+const BACKEND_PORT = process.env.BACKEND_PORT || 3001;
+const BACKEND_HOST = process.env.BACKEND_HOST || 'localhost';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_DIR = path.join(__dirname, 'data');
 
@@ -15,7 +17,7 @@ const MIME_TYPES = {
   '.jpg': 'image/jpeg',
   '.gif': 'image/gif',
   '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon'
+  '.ico': 'image/x-icon',
 };
 
 function getMimeType(filePath) {
@@ -23,28 +25,50 @@ function getMimeType(filePath) {
   return MIME_TYPES[ext] || 'application/octet-stream';
 }
 
-const server = http.createServer((req, res) => {
-  // API routes
-  if (req.url === '/api/products') {
-    const productsPath = path.join(DATA_DIR, 'products.json');
-    fs.readFile(productsPath, 'utf8', (err, data) => {
-      if (err) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Failed to load products' }));
-        return;
-      }
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(data);
+// 代理请求到后端
+function proxyRequest(req, res) {
+  return new Promise((resolve) => {
+    const options = {
+      hostname: BACKEND_HOST,
+      port: BACKEND_PORT,
+      path: req.url.replace('/api', '/api'),
+      method: req.method,
+      headers: { ...req.headers, host: `${BACKEND_HOST}:${BACKEND_PORT}` },
+    };
+    delete options.headers['host'];
+
+    const proxy = http.request(options, (proxyRes) => {
+      res.writeHead(proxyRes.statusCode, proxyRes.headers);
+      proxyRes.pipe(res, { end: true });
+      proxyRes.on('end', () => resolve(true));
     });
+
+    proxy.on('error', (err) => {
+      console.error('Proxy error:', err.message);
+      res.writeHead(502, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ code: 5001, message: '后端服务不可用' }));
+      resolve(true);
+    });
+
+    req.pipe(proxy, { end: true });
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  // API 代理
+  if (req.url.startsWith('/api/')) {
+    await proxyRequest(req, res);
     return;
   }
 
-  // Static file serving
-  let filePath = path.join(PUBLIC_DIR, req.url === '/' ? 'index.html' : req.url);
-  
-  // Security: prevent directory traversal
-  if (!filePath.startsWith(PUBLIC_DIR)) {
-    res.writeHead(403);
+  // 静态文件服务
+  const requestedPath = req.url === '/' ? 'index.html' : req.url;
+  let filePath = path.resolve(PUBLIC_DIR, '.' + requestedPath);
+
+  // 严格的路径穿越防护
+  const relative = path.relative(PUBLIC_DIR, filePath);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Forbidden');
     return;
   }
@@ -60,7 +84,6 @@ const server = http.createServer((req, res) => {
       }
       return;
     }
-
     res.writeHead(200, { 'Content-Type': getMimeType(filePath) });
     res.end(data);
   });
@@ -68,10 +91,9 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`\n========================================`);
-  console.log(`  🐾 宠物优品 服务已启动!`);
-  console.log(`  📍 访问地址: http://localhost:${PORT}`);
-  console.log(`  📂 静态目录: ${PUBLIC_DIR}`);
-  console.log(`  📊 API 接口: http://localhost:${PORT}/api/products`);
+  console.log(`  宠物优品 前端服务已启动!`);
+  console.log(`  访问地址: http://localhost:${PORT}`);
+  console.log(`  后端代理: http://${BACKEND_HOST}:${BACKEND_PORT}`);
   console.log(`========================================\n`);
 });
 

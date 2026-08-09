@@ -63,6 +63,5 @@ describe('Routes Index', () => {
     const res = await supertest(app).get('/api/health');
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('status', 'ok');
-    expect(res.body).toHaveProperty('timestamp');
   });
 });

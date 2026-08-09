@@ -25,7 +25,29 @@ async function login(req, res) {
 async function logout(req, res) {
   try {
     const token = req.headers.authorization?.replace('Bearer ', '');
-    await authService.logout(req.user.id, token);
+    const { refreshToken } = req.body || {};
+    // userId 优先从 refreshToken 解析；若带 access token 则从 token 取
+    let userId = null;
+    if (token) {
+      try {
+        const decoded = require('../utils/jwt').verifyToken(token);
+        userId = decoded.userId;
+      } catch (e) {
+        // access token 已过期或无效，继续尝试 refreshToken
+      }
+    }
+    if (!userId && refreshToken) {
+      try {
+        const decoded = require('../utils/jwt').decodeToken(refreshToken);
+        userId = decoded.userId;
+      } catch (e) {
+        // ignore
+      }
+    }
+    if (!userId) {
+      return success(res, null, '退出成功');
+    }
+    await authService.logout(userId, token);
     return success(res, null, '退出成功');
   } catch (err) {
     return error(res, 4003, err.message);
@@ -35,7 +57,10 @@ async function logout(req, res) {
 async function refresh(req, res) {
   try {
     const { refreshToken } = req.body;
-    const result = await authService.refreshToken(req.user.id, refreshToken);
+    if (!refreshToken) {
+      return error(res, 4004, 'refreshToken 不能为空', 400);
+    }
+    const result = await authService.refreshTokenByToken(refreshToken);
     return success(res, result, '刷新成功');
   } catch (err) {
     return error(res, 4004, err.message, 401);

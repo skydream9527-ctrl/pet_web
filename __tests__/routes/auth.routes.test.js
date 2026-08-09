@@ -24,6 +24,11 @@ describe('Auth Routes', () => {
     jest.mock('../../src/middlewares/rateLimiter', () => ({
       loginLimiter: (req, res, next) => next(),
       apiLimiter: (req, res, next) => next(),
+      registerLimiter: (req, res, next) => next(),
+      forgotPasswordLimiter: (req, res, next) => next(),
+      loginAccountLimiter: () => (req, res, next) => next(),
+      recordLoginFailure: jest.fn().mockResolvedValue(undefined),
+      clearLoginFailure: jest.fn().mockResolvedValue(undefined),
     }));
 
     authController = require('../../src/controllers/auth.controller');
@@ -72,7 +77,7 @@ describe('Auth Routes', () => {
   });
 
   describe('POST /api/auth/logout', () => {
-    it('should require auth middleware', async () => {
+    it('should call logout controller (no auth middleware required)', async () => {
       const supertest = require('supertest');
       const res = await supertest(app)
         .post('/api/auth/logout')
@@ -83,11 +88,10 @@ describe('Auth Routes', () => {
   });
 
   describe('POST /api/auth/refresh-token', () => {
-    it('should require auth middleware', async () => {
+    it('should call refresh controller with validate middleware (no auth required)', async () => {
       const supertest = require('supertest');
       const res = await supertest(app)
         .post('/api/auth/refresh-token')
-        .set('Authorization', 'Bearer test-token')
         .send({ refreshToken: 'refresh-token' });
       expect(res.status).toBe(200);
       expect(authController.refresh).toHaveBeenCalled();

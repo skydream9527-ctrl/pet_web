@@ -1,6 +1,15 @@
 const request = require('supertest');
 const express = require('express');
 
+jest.mock('../../src/middlewares/auth', () => ({
+  invalidateUserAuthCache: jest.fn().mockResolvedValue(undefined),
+  USER_AUTH_CACHE_KEY: (userId) => `user_auth:${userId}`,
+}));
+jest.mock('../../src/services/permission.service', () => ({
+  getPermissionsByRoles: jest.fn().mockResolvedValue([]),
+  invalidateAllRolePermsCache: jest.fn().mockResolvedValue(undefined),
+}));
+
 describe('Admin Controller', () => {
   let app;
 

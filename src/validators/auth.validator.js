@@ -53,9 +53,17 @@ const resetPasswordSchema = Joi.object({
   }),
 });
 
+const refreshTokenSchema = Joi.object({
+  refreshToken: Joi.string().required().messages({
+    'string.empty': 'refreshToken 不能为空',
+    'any.required': 'refreshToken 是必填项',
+  }),
+});
+
 module.exports = {
   registerSchema,
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  refreshTokenSchema,
 };

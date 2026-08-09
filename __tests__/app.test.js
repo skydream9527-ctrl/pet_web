@@ -16,6 +16,8 @@ describe('App', () => {
     jest.mock('../src/config', () => ({
       port: 3000,
       frontendUrl: 'http://localhost:5173',
+      corsOrigins: ['http://localhost:5173', 'http://localhost:3000', 'http://localhost:5500'],
+      isProduction: false,
       env: 'test',
     }));
     jest.mock('../src/routes', () => {
@@ -35,6 +37,11 @@ describe('App', () => {
       logInfo: jest.fn(),
       logError: jest.fn(),
     }));
+    jest.mock('../src/modules/pet-game/services/scheduler.service', () => ({
+      start: jest.fn(),
+      stop: jest.fn(),
+      getStatus: jest.fn(() => ({ isRunning: false, intervals: {} })),
+    }));
 
     app = require('../src/app');
   });
@@ -52,7 +59,9 @@ describe('App', () => {
 
   it('should have CORS configured', async () => {
     const supertest = require('supertest');
-    const res = await supertest(app).get('/api/health');
+    const res = await supertest(app)
+      .get('/api/health')
+      .set('Origin', 'http://localhost:5173');
     expect(res.headers).toHaveProperty('access-control-allow-origin');
   });
 

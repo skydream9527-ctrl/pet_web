@@ -1,6 +1,14 @@
 const { Sequelize } = require('sequelize');
 const config = require('./index');
 
+// M1: 仅开发环境开启 SQL 日志，且过滤敏感字段防止密码 hash/email 进入日志
+const sqlLogger = (msg) => {
+  const sanitized = msg
+    .replace(/password\s*=\s*'[^']*'/gi, "password='***'")
+    .replace(/email\s*=\s*'[^']*'/gi, "email='***'");
+  console.log(sanitized);
+};
+
 const sequelize = new Sequelize(
   process.env.DB_NAME || 'petshop',
   process.env.DB_USER || 'root',
@@ -9,7 +17,7 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST || 'localhost',
     port: parseInt(process.env.DB_PORT, 10) || 3306,
     dialect: 'mysql',
-    logging: config.env === 'development' ? console.log : false,
+    logging: config.env === 'development' ? sqlLogger : false,
     pool: {
       max: 5,
       min: 0,

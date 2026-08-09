@@ -8,7 +8,7 @@ const updateProfileSchema = Joi.object({
   avatar: Joi.string().uri().optional().messages({
     'string.uri': '请输入有效的头像链接',
   }),
-});
+}).unknown(false);
 
 const updatePasswordSchema = Joi.object({
   oldPassword: Joi.string().required().messages({

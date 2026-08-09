@@ -1,0 +1,10 @@
+{
+  "name": "adoption-portal",
+  "version": "1.0.0",
+  "description": "电子宠物养成前端",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": ["pet", "adoption", "game"]
+}

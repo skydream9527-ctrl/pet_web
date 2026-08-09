@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 - 宠物优品</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .auth-container {
+      max-width: 400px;
+      margin: 80px auto;
+      padding: 40px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .auth-container h2 { text-align: center; margin-bottom: 24px; }
+    .auth-container .form-group { margin-bottom: 16px; }
+    .auth-container label { display: block; margin-bottom: 4px; font-weight: 600; }
+    .auth-container input {
+      width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 4px;
+      font-size: 14px; box-sizing: border-box;
+    }
+    .auth-container input:focus { border-color: #4facfe; outline: none; }
+    .auth-container .btn-primary {
+      width: 100%; padding: 12px; background: #4facfe; color: #fff; border: none;
+      border-radius: 4px; font-size: 16px; cursor: pointer;
+    }
+    .auth-container .btn-primary:hover { background: #3b9df5; }
+    .auth-container .auth-switch { text-align: center; margin-top: 16px; }
+    .auth-container .auth-switch a { color: #4facfe; text-decoration: none; }
+    .auth-container .error-msg { color: #e74c3c; font-size: 13px; margin-top: 4px; display: none; }
+    .auth-container .tab-bar { display: flex; margin-bottom: 24px; }
+    .auth-container .tab-bar button {
+      flex: 1; padding: 10px; border: none; background: #f5f5f5; cursor: pointer;
+      font-size: 15px;
+    }
+    .auth-container .tab-bar button.active { background: #4facfe; color: #fff; }
+    #registerForm { display: none; }
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <div class="tab-bar">
+      <button class="active" onclick="switchTab('login')">登录</button>
+      <button onclick="switchTab('register')">注册</button>
+    </div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label>邮箱</label>
+        <input type="email" id="loginEmail" placeholder="请输入邮箱" required>
+        <div class="error-msg" id="loginEmailError"></div>
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" id="loginPassword" placeholder="请输入密码" required>
+        <div class="error-msg" id="loginPasswordError"></div>
+      </div>
+      <button type="submit" class="btn-primary">登录</button>
+      <div class="error-msg" id="loginError" style="display:block;text-align:center;margin-top:8px;"></div>
+    </form>
+
+    <form id="registerForm">
+      <div class="form-group">
+        <label>昵称</label>
+        <input type="text" id="regNickname" placeholder="请输入昵称" required>
+      </div>
+      <div class="form-group">
+        <label>邮箱</label>
+        <input type="email" id="regEmail" placeholder="请输入邮箱" required>
+        <div class="error-msg" id="regEmailError"></div>
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" id="regPassword" placeholder="至少6位密码" required>
+      </div>
+      <div class="form-group">
+        <label>确认密码</label>
+        <input type="password" id="regPassword2" placeholder="再次输入密码" required>
+      </div>
+      <button type="submit" class="btn-primary">注册</button>
+      <div class="error-msg" id="regError" style="display:block;text-align:center;margin-top:8px;"></div>
+    </form>
+
+    <div class="auth-switch">
+      <a href="/">返回首页</a>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/js/api.js"></script>
+  <script>
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-bar button').forEach((b, i) => {
+        b.classList.toggle('active', (tab === 'login' && i === 0) || (tab === 'register' && i === 1));
+      });
+      document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+      document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+    }
+
+    // 如果已登录，直接跳转
+    if (ApiClient.isLoggedIn()) {
+      window.location.href = '/';
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+      const errEl = document.getElementById('loginError');
+      errEl.textContent = '';
+
+      const res = await ApiClient.post('/auth/login', { email, password });
+      if (res && res.code === 0) {
+        ApiClient.setToken(res.data.accessToken);
+        ApiClient.setRefreshToken(res.data.refreshToken);
+        ApiClient.saveUser(res.data.user);
+        showToast('登录成功', 'success');
+        setTimeout(() => { window.location.href = '/'; }, 500);
+      } else {
+        errEl.textContent = res ? res.message : '登录失败';
+      }
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nickname = document.getElementById('regNickname').value;
+      const email = document.getElementById('regEmail').value;
+      const password = document.getElementById('regPassword').value;
+      const password2 = document.getElementById('regPassword2').value;
+      const errEl = document.getElementById('regError');
+
+      if (password !== password2) { errEl.textContent = '两次密码不一致'; return; }
+      if (password.length < 6) { errEl.textContent = '密码至少6位'; return; }
+      errEl.textContent = '';
+
+      const res = await ApiClient.post('/auth/register', { nickname, email, password });
+      if (res && res.code === 0) {
+        showToast('注册成功，请登录', 'success');
+        switchTab('login');
+        document.getElementById('loginEmail').value = email;
+      } else {
+        errEl.textContent = res ? res.message : '注册失败';
+      }
+    });
+  </script>
+</body>
+</html>

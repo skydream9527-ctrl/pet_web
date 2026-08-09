@@ -45,6 +45,11 @@ const User = sequelize.define(
       field: 'last_login_ip',
       allowNull: true,
     },
+    passwordChangedAt: {
+      type: DataTypes.DATE,
+      field: 'password_changed_at',
+      allowNull: true,
+    },
   },
   {
     tableName: 'users',

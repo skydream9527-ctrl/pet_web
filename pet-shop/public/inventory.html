@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的库存 - 宠物优品</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .page-container { max-width: 900px; margin: 40px auto; padding: 0 20px; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .page-header h2 { margin: 0; }
+    .page-header a { color: #4facfe; text-decoration: none; }
+    .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+    .item-card {
+      background: #fff; border-radius: 8px; padding: 16px; text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .item-card .item-emoji { font-size: 48px; display: block; margin-bottom: 8px; }
+    .item-card .item-name { font-weight: 600; margin-bottom: 4px; }
+    .item-card .item-type { font-size: 12px; color: #888; margin-bottom: 8px; }
+    .item-card .item-qty { font-size: 18px; font-weight: 700; color: #4facfe; }
+    .item-card .item-effect { font-size: 12px; color: #27ae60; margin-top: 4px; }
+    .item-card .use-btn {
+      margin-top: 8px; padding: 6px 16px; background: #4facfe; color: #fff;
+      border: none; border-radius: 4px; cursor: pointer; font-size: 13px;
+    }
+    .item-card .use-btn:hover { background: #3b9df5; }
+    .empty-state { text-align: center; padding: 60px 0; color: #999; }
+    .empty-state span { font-size: 48px; display: block; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <div class="page-container">
+    <div class="page-header">
+      <h2>🎒 我的库存</h2>
+      <a href="/">继续购物</a>
+    </div>
+    <div id="itemGrid" class="item-grid"></div>
+    <div id="emptyState" class="empty-state" style="display:none;">
+      <span>🎒</span>
+      <p>库存为空，快去购买商品吧</p>
+      <a href="/">去逛逛</a>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="/js/api.js"></script>
+  <script>
+    if (!ApiClient.isLoggedIn()) { window.location.href = '/login.html'; }
+
+    async function loadInventory() {
+      const res = await ApiClient.get('/shop/cart/items');
+      if (!res || !res.data) return;
+      const items = res.data;
+      const grid = document.getElementById('itemGrid');
+      const empty = document.getElementById('emptyState');
+
+      if (items.length === 0) {
+        grid.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+
+      const typeMap = { food: '食物', toy: '玩具', accessory: '装饰品' };
+      grid.innerHTML = items.map((item) => {
+        const product = item.product || {};
+        const effect = product.effect || {};
+        const effectText = effect.target ? `恢复 ${effect.value} ${effect.target === 'satiety' ? '饱食度' : '心情'}` : '';
+        return `
+          <div class="item-card">
+            <span class="item-emoji">${escapeHtml(product.image || '📦')}</span>
+            <div class="item-name">${escapeHtml(product.name || '未知')}</div>
+            <div class="item-type">${typeMap[product.type] || '商品'}</div>
+            <div class="item-qty">x${item.quantity}</div>
+            ${effectText ? `<div class="item-effect">${effectText}</div>` : ''}
+            ${product.type === 'food' ? `<button class="use-btn" onclick="useItem(${item.productId}, 'feed')">喂食</button>` : ''}
+            ${product.type === 'toy' ? `<button class="use-btn" onclick="useItem(${item.productId}, 'play')">玩耍</button>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function useItem(productId, action) {
+      // 跳转到养成前端执行喂食/玩耍
+      showToast('请前往"我的宠物"页面使用物品', 'info');
+      window.open('http://localhost:3002', '_blank');
+    }
+
+    loadInventory();
+  </script>
+</body>
+</html>

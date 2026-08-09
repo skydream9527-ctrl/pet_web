@@ -3,6 +3,12 @@ const express = require('express');
 
 jest.mock('../../src/services/auth.service');
 jest.mock('../../src/services/email.service');
+jest.mock('../../src/utils/jwt', () => ({
+  verifyToken: jest.fn(),
+  decodeToken: jest.fn(),
+  generateAccessToken: jest.fn(),
+  generateRefreshToken: jest.fn(),
+}));
 
 describe('Auth Controller', () => {
   let app;
@@ -114,6 +120,8 @@ describe('Auth Controller', () => {
 
   describe('logout', () => {
     it('returns 200 on successful logout', async () => {
+      const jwt = require('../../src/utils/jwt');
+      jwt.verifyToken.mockReturnValue({ userId: 1 });
       authService.logout.mockResolvedValue(undefined);
 
       app = createApp();
@@ -129,7 +137,7 @@ describe('Auth Controller', () => {
 
   describe('refresh', () => {
     it('returns 200 on successful token refresh', async () => {
-      authService.refreshToken.mockResolvedValue({ accessToken: 'new', refreshToken: 'new-refresh' });
+      authService.refreshTokenByToken.mockResolvedValue({ accessToken: 'new', refreshToken: 'new-refresh' });
 
       app = createApp();
       const res = await request(app)
@@ -138,11 +146,11 @@ describe('Auth Controller', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.message).toBe('刷新成功');
-      expect(authService.refreshToken).toHaveBeenCalledWith(1, 'old-refresh');
+      expect(authService.refreshTokenByToken).toHaveBeenCalledWith('old-refresh');
     });
 
     it('returns 401 on invalid refresh token', async () => {
-      authService.refreshToken.mockRejectedValue(new Error('无效的刷新令牌'));
+      authService.refreshTokenByToken.mockRejectedValue(new Error('无效的刷新令牌'));
 
       app = createApp();
       const res = await request(app)

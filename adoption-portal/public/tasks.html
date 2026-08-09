@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>任务大厅 - 电子宠物养成</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <div class="logo"><span>🐾</span>电子宠物养成</div>
+      <div class="nav-links">
+        <a href="/">我的宠物</a>
+        <a href="/adopt.html">领养中心</a>
+        <a href="/tasks.html" class="active">任务大厅</a>
+        <a href="http://localhost:3000" target="_blank">宠物商店</a>
+        <span id="navUser"></span>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-container">
+    <h2 style="margin-bottom:24px;">📋 任务大厅</h2>
+
+    <div class="card">
+      <div class="card-title">可选任务</div>
+      <div id="taskList"></div>
+    </div>
+
+    <div class="card" style="margin-top:24px;">
+      <div class="card-title">我的派遣记录</div>
+      <div id="assignmentList"></div>
+    </div>
+
+    <div class="card" style="margin-top:24px;">
+      <div class="card-title">选择宠物查看派遣</div>
+      <div id="petSelector" class="grid grid-4"></div>
+    </div>
+  </div>
+
+  <!-- 派遣弹窗 -->
+  <div id="assignModal" class="modal">
+    <div class="modal-content">
+      <span class="modal-close" onclick="document.getElementById('assignModal').classList.remove('show')">&times;</span>
+      <h2>派遣任务</h2>
+      <div id="assignContent"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    if (!ApiClient.isLoggedIn()) { window.location.href = '/login.html'; }
+    updateNavAuth();
+    PetGameApp.renderTaskPage();
+  </script>
+</body>
+</html>

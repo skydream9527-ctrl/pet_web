@@ -7,6 +7,7 @@ const { sendPasswordResetEmail } = require('./email.service');
 
 const REFRESH_TOKEN_KEY = (userId) => `refresh_token:${userId}`;
 const BLACKLIST_TOKEN_KEY = (token) => `blacklist:${token}`;
+const hashResetToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
 async function register(email, password, nickname) {
   const existingUser = await User.findOne({ where: { email } });
@@ -46,6 +47,9 @@ async function login(email, password, ip) {
   });
 
   if (!user) {
+    // 记录失败计数（防止攻击者用固定前缀枚举存在账号，但 email 本身就是用户输入）
+    const { recordLoginFailure } = require('../middlewares/rateLimiter');
+    await recordLoginFailure(email);
     throw new Error('邮箱或密码错误');
   }
 
@@ -55,8 +59,14 @@ async function login(email, password, ip) {
 
   const isValid = await comparePassword(password, user.password);
   if (!isValid) {
+    const { recordLoginFailure } = require('../middlewares/rateLimiter');
+    await recordLoginFailure(email);
     throw new Error('邮箱或密码错误');
   }
+
+  // 登录成功，清空失败计数
+  const { clearLoginFailure } = require('../middlewares/rateLimiter');
+  await clearLoginFailure(email);
 
   await user.update({
     lastLoginAt: new Date(),
@@ -82,8 +92,13 @@ async function logout(userId, token) {
   const redisClient = getClient();
   await redisClient.del(REFRESH_TOKEN_KEY(userId));
 
+  // M4: 主动失效用户信息缓存
+  const { invalidateUserAuthCache } = require('../middlewares/auth');
+  await invalidateUserAuthCache(userId);
+
   if (token) {
-    await redisClient.set(BLACKLIST_TOKEN_KEY(token), '1', { EX: 2 * 60 * 60 });
+    // 黑名单 TTL 对齐 access token 实际寿命（15min = 900s）
+    await redisClient.set(BLACKLIST_TOKEN_KEY(token), '1', { EX: 15 * 60 });
   }
 }
 
@@ -109,6 +124,16 @@ async function refreshToken(userId, oldRefreshToken) {
   return { accessToken: newAccessToken, refreshToken: newRefreshToken };
 }
 
+// 新版：仅靠 refreshToken 解析 userId，无需 access token
+async function refreshTokenByToken(oldRefreshToken) {
+  const { decodeToken } = require('../utils/jwt');
+  const decoded = decodeToken(oldRefreshToken);
+  if (!decoded || !decoded.userId) {
+    throw new Error('无效的刷新令牌');
+  }
+  return refreshToken(decoded.userId, oldRefreshToken);
+}
+
 async function forgotPassword(email) {
   const user = await User.findOne({ where: { email } });
 
@@ -118,7 +143,7 @@ async function forgotPassword(email) {
 
     await PasswordReset.create({
       userId: user.id,
-      token,
+      token: hashResetToken(token), // 存储 hash，防止 DB 泄露后 token 被直接使用
       expiresAt,
     });
 
@@ -130,20 +155,24 @@ async function forgotPassword(email) {
 
 async function resetPassword(token, newPassword) {
   const resetRecord = await PasswordReset.findOne({
-    where: { token, used: false },
+    where: { token: hashResetToken(token), used: false },
     include: [{ model: User }],
   });
 
   if (!resetRecord) {
-    throw new Error('无效的重置令牌');
+    // 统一错误信息，避免泄露 token 是否存在/已过期
+    throw new Error('无效或已过期的重置令牌');
   }
 
   if (resetRecord.expiresAt < new Date()) {
-    throw new Error('重置令牌已过期');
+    throw new Error('无效或已过期的重置令牌');
   }
 
   const hashed = await hashPassword(newPassword);
-  await resetRecord.User.update({ password: hashed });
+  await resetRecord.User.update({
+    password: hashed,
+    passwordChangedAt: new Date(),
+  });
 
   await resetRecord.update({ used: true });
 
@@ -175,6 +204,7 @@ module.exports = {
   login,
   logout,
   refreshToken,
+  refreshTokenByToken,
   forgotPassword,
   resetPassword,
   getMe,

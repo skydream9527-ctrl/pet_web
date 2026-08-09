@@ -44,8 +44,8 @@
             <span class="action-small">你好，请登录</span>
             <span class="action-bold">账户与列表</span>
           </div>
-          <div class="action-item" id="ordersLink">
-            <span class="action-small">退换货</span>
+          <div class="action-item" id="ordersLink" onclick="window.location.href='/orders.html'">
+            <span class="action-small">我的订单</span>
             <span class="action-bold">我的订单</span>
           </div>
           <div class="action-item cart-action" id="cartIcon">
@@ -68,6 +68,7 @@
         <a href="#" class="sub-link">新品上市</a>
         <a href="#" class="sub-link">会员中心</a>
         <a href="#" class="sub-link">客服帮助</a>
+        <a href="http://localhost:3002" class="sub-link" target="_blank">我的宠物</a>
       </div>
     </div>
   </header>
@@ -511,6 +512,7 @@
     </div>
   </footer>
 
+  <script src="/js/api.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>

@@ -4,6 +4,8 @@ const initRoles = require('../seeders/01-init-roles');
 const initPermissions = require('../seeders/02-init-permissions');
 const initAdmin = require('../seeders/03-init-admin');
 const initRolePermissions = require('../seeders/04-init-role-permissions');
+const { initShopSeed } = require('../modules/shop/seeders');
+const { initPetGameSeed } = require('../modules/pet-game/seeders');
 
 async function seed() {
   try {
@@ -24,7 +26,13 @@ async function seed() {
     await initRolePermissions();
     console.log('✓ Role-permission assignments seeded');
 
-    console.log('Database seeding completed successfully');
+    await initShopSeed();
+    console.log('✓ Shop seeded');
+
+    await initPetGameSeed();
+    console.log('✓ Pet game seeded');
+
+    console.log('🎉 Database seeding completed successfully');
     process.exit(0);
   } catch (error) {
     console.error('Database seeding failed:', error.message);

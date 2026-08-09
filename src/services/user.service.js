@@ -10,7 +10,20 @@ async function updateProfile(userId, data) {
     throw new Error('用户不存在');
   }
 
-  await user.update(data);
+  // 字段白名单：仅允许更新以下字段，防止越权修改 status/emailVerified 等
+  const allowedFields = ['nickname', 'avatar'];
+  const updateData = {};
+  allowedFields.forEach((field) => {
+    if (data[field] !== undefined) {
+      updateData[field] = data[field];
+    }
+  });
+
+  if (Object.keys(updateData).length === 0) {
+    throw new Error('没有可更新的字段');
+  }
+
+  await user.update(updateData);
 
   const userData = user.toJSON();
   delete userData.password;
@@ -29,10 +42,17 @@ async function updatePassword(userId, oldPassword, newPassword) {
   }
 
   const hashed = await hashPassword(newPassword);
-  await user.update({ password: hashed });
+  await user.update({
+    password: hashed,
+    passwordChangedAt: new Date(),
+  });
 
   const redisClient = getClient();
   await redisClient.del(REFRESH_TOKEN_KEY(userId));
+
+  // M4: 主动失效用户信息缓存
+  const { invalidateUserAuthCache } = require('../middlewares/auth');
+  await invalidateUserAuthCache(userId);
 
   const userData = user.toJSON();
   delete userData.password;

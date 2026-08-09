@@ -7,6 +7,19 @@ jest.mock('../../src/utils/bcrypt');
 jest.mock('../../src/utils/jwt');
 jest.mock('../../src/config/redis');
 jest.mock('../../src/services/email.service');
+jest.mock('../../src/middlewares/rateLimiter', () => ({
+  loginLimiter: (req, res, next) => next(),
+  apiLimiter: (req, res, next) => next(),
+  registerLimiter: (req, res, next) => next(),
+  forgotPasswordLimiter: (req, res, next) => next(),
+  loginAccountLimiter: () => (req, res, next) => next(),
+  recordLoginFailure: jest.fn().mockResolvedValue(undefined),
+  clearLoginFailure: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock('../../src/middlewares/auth', () => ({
+  invalidateUserAuthCache: jest.fn().mockResolvedValue(undefined),
+  USER_AUTH_CACHE_KEY: (userId) => `user_auth:${userId}`,
+}));
 
 const mockRedisClient = {
   set: jest.fn().mockResolvedValue('OK'),
@@ -223,13 +236,13 @@ describe('Auth Service', () => {
       expect(mockRedisClient.del).toHaveBeenCalledWith('refresh_token:1');
     });
 
-    it('blacklists token with 2h expiry', async () => {
+    it('blacklists token with 15min expiry', async () => {
       await authService.logout(1, 'some-token');
 
       expect(mockRedisClient.set).toHaveBeenCalledWith(
         'blacklist:some-token',
         '1',
-        { EX: 2 * 60 * 60 }
+        { EX: 15 * 60 }
       );
     });
 
@@ -334,13 +347,13 @@ describe('Auth Service', () => {
     it('throws error if token is invalid', async () => {
       PasswordReset.findOne.mockResolvedValue(null);
 
-      await expect(authService.resetPassword('invalidtoken', 'newpassword')).rejects.toThrow('无效的重置令牌');
+      await expect(authService.resetPassword('invalidtoken', 'newpassword')).rejects.toThrow('无效或已过期的重置令牌');
     });
 
     it('throws error if token has been used', async () => {
       PasswordReset.findOne.mockResolvedValue(null);
 
-      await expect(authService.resetPassword('usedtoken', 'newpassword')).rejects.toThrow('无效的重置令牌');
+      await expect(authService.resetPassword('usedtoken', 'newpassword')).rejects.toThrow('无效或已过期的重置令牌');
     });
 
     it('throws error if token has expired', async () => {
@@ -351,7 +364,7 @@ describe('Auth Service', () => {
         update: jest.fn().mockResolvedValue({}),
       });
 
-      await expect(authService.resetPassword('expiredtoken', 'newpassword')).rejects.toThrow('重置令牌已过期');
+      await expect(authService.resetPassword('expiredtoken', 'newpassword')).rejects.toThrow('无效或已过期的重置令牌');
     });
 
     it('hashes new password and updates user', async () => {
@@ -367,7 +380,7 @@ describe('Auth Service', () => {
       const result = await authService.resetPassword('validtoken', 'newpassword123');
 
       expect(hashPassword).toHaveBeenCalledWith('newpassword123');
-      expect(mockUserUpdate).toHaveBeenCalledWith({ password: '$2b$10$hashedpassword' });
+      expect(mockUserUpdate).toHaveBeenCalledWith({ password: '$2b$10$hashedpassword', passwordChangedAt: expect.any(Date) });
       expect(result.message).toBe('密码重置成功');
     });
 

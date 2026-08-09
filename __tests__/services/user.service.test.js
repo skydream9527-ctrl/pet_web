@@ -3,6 +3,10 @@ const { getClient } = require('../../src/config/redis');
 
 jest.mock('../../src/utils/bcrypt');
 jest.mock('../../src/config/redis');
+jest.mock('../../src/middlewares/auth', () => ({
+  invalidateUserAuthCache: jest.fn().mockResolvedValue(undefined),
+  USER_AUTH_CACHE_KEY: (userId) => `user_auth:${userId}`,
+}));
 
 describe('User Service', () => {
   let userService;
@@ -87,7 +91,7 @@ describe('User Service', () => {
       await userService.updatePassword(1, 'oldpass', 'newpass');
 
       expect(hashPassword).toHaveBeenCalledWith('newpass');
-      expect(mockUser.update).toHaveBeenCalledWith({ password: '$2b$10$hashedpassword' });
+      expect(mockUser.update).toHaveBeenCalledWith({ password: '$2b$10$hashedpassword', passwordChangedAt: expect.any(Date) });
     });
 
     it('deletes refresh tokens from Redis', async () => {

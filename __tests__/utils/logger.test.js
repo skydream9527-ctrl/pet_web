@@ -36,8 +36,9 @@ describe('Logger Utils', () => {
     });
 
     it('creates access log write stream', () => {
+      const today = new Date().toISOString().slice(0, 10);
       expect(fs.createWriteStream).toHaveBeenCalledWith(
-        path.join(logsDir, 'access.log'),
+        path.join(logsDir, `access-${today}.log`),
         { flags: 'a' }
       );
     });

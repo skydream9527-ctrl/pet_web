@@ -5,13 +5,18 @@ const { Op } = require('sequelize');
 async function getUserList(req, res) {
   try {
     const { page = 1, pageSize = 10, keyword, status } = req.query;
-    const offset = (page - 1) * pageSize;
+    // M7: 限制 pageSize 上限，防止 DoS
+    const safePageSize = Math.min(Math.max(parseInt(pageSize, 10) || 10, 1), 100);
+    const safePage = Math.max(parseInt(page, 10) || 1, 1);
+    const offset = (safePage - 1) * safePageSize;
 
     const where = {};
     if (keyword) {
+      // M6: 转义 SQL LIKE 通配符，防止 % _ \ 绕过分页
+      const escaped = keyword.replace(/[%_\\]/g, '\\$&');
       where[Op.or] = [
-        { email: { [Op.like]: `%${keyword}%` } },
-        { nickname: { [Op.like]: `%${keyword}%` } },
+        { email: { [Op.like]: `%${escaped}%` } },
+        { nickname: { [Op.like]: `%${escaped}%` } },
       ];
     }
     if (status !== undefined) {
@@ -22,7 +27,7 @@ async function getUserList(req, res) {
       where,
       attributes: { exclude: ['password'] },
       include: [{ model: Role, through: { attributes: [] } }],
-      limit: Number(pageSize),
+      limit: safePageSize,
       offset: Number(offset),
       order: [['createdAt', 'DESC']],
     });
@@ -35,8 +40,8 @@ async function getUserList(req, res) {
 
     return paginated(res, users, {
       total: count,
-      page: Number(page),
-      pageSize: Number(pageSize),
+      page: safePage,
+      pageSize: safePageSize,
     });
   } catch (err) {
     return error(res, 6001, err.message);
@@ -106,6 +111,14 @@ async function updateUserRole(req, res) {
       ],
     });
 
+    // M4: 修改用户角色后失效该用户的 auth 缓存
+    const { invalidateUserAuthCache } = require('../middlewares/auth');
+    await invalidateUserAuthCache(userId);
+
+    // M5: 修改角色权限后失效所有角色权限缓存
+    const { invalidateAllRolePermsCache } = require('../services/permission.service');
+    await invalidateAllRolePermsCache();
+
     return success(res, { roles: roles.map((r) => r.name) }, '角色更新成功');
   } catch (err) {
     return error(res, 6007, err.message);
@@ -162,6 +175,10 @@ async function updateRolePermissions(req, res) {
       const records = permissionIds.map((permissionId) => ({ roleId, permissionId }));
       await RolePermission.bulkCreate(records);
     }
+
+    // M5: 修改角色权限后失效所有角色权限缓存
+    const { invalidateAllRolePermsCache } = require('../services/permission.service');
+    await invalidateAllRolePermsCache();
 
     return success(res, null, '权限更新成功');
   } catch (err) {
