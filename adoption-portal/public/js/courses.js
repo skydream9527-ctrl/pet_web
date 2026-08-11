@@ -1,6 +1,7 @@
 /**
  * 课程学习前端逻辑
  */
+import { ApiClient, PetAPI, escapeHtml, showToast, showLoading, hideLoading } from './api.js';
 const CourseApp = {
   petId: null,
   pet: null,
@@ -153,3 +154,8 @@ const CourseApp = {
     }
   },
 };
+
+
+// ===== ES Module 导出 + window 兼容暴露 =====
+window.CourseApp = CourseApp;
+export { CourseApp };

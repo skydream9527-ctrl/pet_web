@@ -1,6 +1,8 @@
 /**
  * 电子宠物养成前端主逻辑
  */
+import { ApiClient, escapeHtml, showToast, showLoading, hideLoading, handleError, safeNum } from './api.js';
+
 const PetGameApp = {
   selectedSpecies: null,
   selectedColor: null,
@@ -547,3 +549,8 @@ const PetGameApp = {
     }
   },
 };
+
+
+// ===== ES Module 导出 + window 兼容暴露 =====
+window.PetGameApp = PetGameApp;
+export { PetGameApp };

@@ -1,6 +1,7 @@
 /**
  * 装扮商城前端逻辑
  */
+import { ApiClient, PetAPI, escapeHtml, showToast, showLoading, hideLoading } from './api.js';
 const CosmeticApp = {
   petId: null,
   pet: null,
@@ -184,3 +185,8 @@ const CosmeticApp = {
     }
   },
 };
+
+
+// ===== ES Module 导出 + window 兼容暴露 =====
+window.CosmeticApp = CosmeticApp;
+export { CosmeticApp };

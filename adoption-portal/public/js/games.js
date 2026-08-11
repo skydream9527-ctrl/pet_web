@@ -2,6 +2,7 @@
  * 小游戏中心前端逻辑
  * 实现猜拳游戏和骰子比大小两个游戏的简易前端玩法
  */
+import { ApiClient, PetAPI, escapeHtml, showToast, showLoading, hideLoading, safeNum, safeStr } from './api.js';
 const GameApp = {
   petId: null,
   pet: null,
@@ -231,3 +232,8 @@ const GameApp = {
     }).join('');
   },
 };
+
+
+// ===== ES Module 导出 + window 兼容暴露 =====
+window.GameApp = GameApp;
+export { GameApp };

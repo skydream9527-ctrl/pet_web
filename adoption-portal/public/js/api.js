@@ -328,3 +328,35 @@ const PetAPI = {
   getGameRecords: (petId, limit = 20) => ApiClient.get(`/pet/games/records?petId=${petId}&limit=${limit}`),
   getGameLeaderboard: (gameId, limit = 20) => ApiClient.get(`/pet/games/${gameId}/leaderboard?limit=${limit}`),
 };
+
+
+// ===== ES Module 导出 + window 兼容暴露 =====
+// 导出供其他模块 import
+export {
+  ApiClient,
+  PetAPI,
+  escapeHtml,
+  showToast,
+  updateNavAuth,
+  logout,
+  showLoading,
+  hideLoading,
+  withLoading,
+  handleError,
+  safeNum,
+  safeStr,
+};
+
+// 同时挂载到 window，兼容 HTML 内联 onclick 事件
+window.ApiClient = ApiClient;
+window.PetAPI = PetAPI;
+window.escapeHtml = escapeHtml;
+window.showToast = showToast;
+window.updateNavAuth = updateNavAuth;
+window.logout = logout;
+window.showLoading = showLoading;
+window.hideLoading = hideLoading;
+window.withLoading = withLoading;
+window.handleError = handleError;
+window.safeNum = safeNum;
+window.safeStr = safeStr;

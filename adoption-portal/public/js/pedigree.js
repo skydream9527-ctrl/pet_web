@@ -1,6 +1,7 @@
 /**
  * 族谱前端逻辑
  */
+import { ApiClient, PetAPI, escapeHtml, showToast } from './api.js';
 const PedigreeApp = {
   petId: null,
 
@@ -71,3 +72,8 @@ const PedigreeApp = {
     `;
   },
 };
+
+
+// ===== ES Module 导出 + window 兼容暴露 =====
+window.PedigreeApp = PedigreeApp;
+export { PedigreeApp };

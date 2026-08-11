@@ -1,6 +1,7 @@
 /**
  * 婚姻殿堂前端逻辑
  */
+import { ApiClient, PetAPI, escapeHtml, showToast, showLoading, hideLoading, safeNum } from './api.js';
 const MarriageApp = {
   petId: null,
   pet: null,
@@ -208,3 +209,8 @@ const MarriageApp = {
     }
   },
 };
+
+
+// ===== ES Module 导出 + window 兼容暴露 =====
+window.MarriageApp = MarriageApp;
+export { MarriageApp };

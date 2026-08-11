@@ -1,6 +1,7 @@
 /**
  * 打工赚钱前端逻辑
  */
+import { ApiClient, PetAPI, escapeHtml, showToast, showLoading, hideLoading } from './api.js';
 const JobApp = {
   petId: null,
   pet: null,
@@ -97,3 +98,8 @@ const JobApp = {
     }).join('');
   },
 };
+
+
+// ===== ES Module 导出 + window 兼容暴露 =====
+window.JobApp = JobApp;
+export { JobApp };

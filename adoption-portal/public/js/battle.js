@@ -1,6 +1,7 @@
 /**
  * 竞技场前端逻辑
  */
+import { ApiClient, PetAPI, escapeHtml, showToast, showLoading, hideLoading, handleError, safeNum } from './api.js';
 const BattleApp = {
   petId: null,
   pet: null,
@@ -307,3 +308,8 @@ const BattleApp = {
     }).join('');
   },
 };
+
+
+// ===== ES Module 导出 + window 兼容暴露 =====
+window.BattleApp = BattleApp;
+export { BattleApp };
