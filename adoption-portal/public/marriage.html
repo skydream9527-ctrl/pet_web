@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>婚姻殿堂 - 电子宠物养成</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <div class="logo"><span>🐾</span>电子宠物养成</div>
+      <div class="nav-links">
+        <a href="/">我的宠物</a>
+        <a href="/adopt.html">领养中心</a>
+        <a href="/tasks.html">任务大厅</a>
+        <a href="/battle.html">竞技场</a>
+        <a href="/courses.html">学习</a>
+        <a href="/jobs.html">打工</a>
+        <a href="/cosmetics.html">装扮</a>
+        <a href="/games.html">小游戏</a>
+        <a href="/marriage.html" class="active">婚姻</a>
+        <a href="/pedigree.html">族谱</a>
+        <span id="navUser"></span>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-container">
+    <div style="margin-bottom:16px;">
+      <a href="/" style="color:#667eea;text-decoration:none;">← 返回</a>
+    </div>
+
+    <div id="petInfo" class="card"></div>
+
+    <h3 style="margin:24px 0 12px;">💝 我的婚姻</h3>
+    <div id="marriageInfo" class="card"></div>
+
+    <h3 style="margin:32px 0 12px;">🥚 我的蛋</h3>
+    <div id="eggsList" class="grid grid-3"></div>
+
+    <h3 style="margin:32px 0 12px;">💕 求婚</h3>
+    <div class="card">
+      <p style="color:#666;margin-bottom:12px;">输入对方宠物 ID 进行求婚（需双方等级 ≥ 15，且非近亲）</p>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input type="number" id="targetPetId" placeholder="对方宠物 ID" style="flex:1;padding:8px 12px;border:1px solid #ddd;border-radius:4px;">
+        <button class="btn btn-primary" onclick="MarriageApp.checkKinship()">近亲校验</button>
+        <button class="btn btn-success" onclick="MarriageApp.propose()">求婚</button>
+      </div>
+      <div id="kinshipResult"></div>
+    </div>
+
+    <h3 style="margin:32px 0 12px;">👥 我的好友</h3>
+    <div id="friendsList" class="grid grid-3"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/marriage.js"></script>
+  <script>
+    if (!ApiClient.isLoggedIn()) { window.location.href = '/login.html'; }
+    updateNavAuth();
+    const params = new URLSearchParams(window.location.search);
+    const petId = params.get('petId');
+    if (petId) {
+      MarriageApp.init(petId);
+    } else {
+      window.location.href = '/';
+    }
+  </script>
+</body>
+</html>

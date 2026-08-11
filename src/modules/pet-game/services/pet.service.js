@@ -52,41 +52,44 @@ async function adoptPet(userId, { speciesId, name, appearance, petId }) {
       throw err;
     }
 
-    // 3. 扣金币（如果有领养费用，从指定 petId 扣）
+    // 3. 扣金币（付费物种必须指定支付宠物并扣款；首只免费仅限 adoptCost=0 物种）
     if (species.adoptCost > 0) {
       if (!petId) {
-        // 第一只宠物免费（不需要主宠物）
-        const existingPets = await Pet.count({ where: { userId }, transaction: t });
-        if (existingPets > 0) {
-          await t.rollback();
-          const err = new Error('请指定用于扣款的宠物 ID');
-          err.code = 7111;
-          throw err;
-        }
-      } else {
-        const payerPet = await Pet.findOne({
-          where: { id: petId, userId },
-          transaction: t,
-          lock: t.LOCK.UPDATE,
-        });
-        if (!payerPet) {
-          await t.rollback();
-          const err = new Error('指定的扣款宠物不存在或不属于您');
-          err.code = 7107;
-          throw err;
-        }
-        if (payerPet.coins < species.adoptCost) {
-          await t.rollback();
-          const err = new Error('金币不足');
-          err.code = 7001;
-          throw err;
-        }
-        await payerPet.update({ coins: payerPet.coins - species.adoptCost }, { transaction: t });
+        await t.rollback();
+        const err = new Error('请指定主宠物支付领养费用');
+        err.code = 7111;
+        throw err;
       }
+      const payerPet = await Pet.findOne({
+        where: { id: petId, userId },
+        transaction: t,
+        lock: t.LOCK.UPDATE,
+      });
+      if (!payerPet) {
+        await t.rollback();
+        const err = new Error('支付宠物不存在或不属于您');
+        err.code = 7107;
+        throw err;
+      }
+      if (parseFloat(payerPet.coins) < parseFloat(species.adoptCost)) {
+        await t.rollback();
+        const err = new Error('金币不足，无法支付领养费用');
+        err.code = 7001;
+        throw err;
+      }
+      await payerPet.update(
+        { coins: parseFloat(payerPet.coins) - parseFloat(species.adoptCost) },
+        { transaction: t }
+      );
     }
 
-    // 4. 创建宠物
-    const baseStats = species.baseStats || { maxSatiety: 100, maxMood: 100, maxStamina: 100 };
+    // 4. 创建宠物（使用 species.baseStats 初始化属性）
+    const baseStats = species.baseStats || { maxSatiety: 100, maxMood: 100, maxStamina: 100, maxCleanliness: 100 };
+    const initSatiety = Math.floor(baseStats.maxSatiety * 0.8);
+    const initMood = Math.floor(baseStats.maxMood * 0.8);
+    const initStamina = baseStats.maxStamina;
+    const initCleanliness = Math.floor((baseStats.maxCleanliness || 100) * 0.8);
+
     const pet = await Pet.create({
       userId,
       speciesId,
@@ -94,11 +97,20 @@ async function adoptPet(userId, { speciesId, name, appearance, petId }) {
       appearance: appearance || {},
       level: 1,
       exp: 0,
-      coins: 100, // 初始 100 金币
-      satiety: 80,
-      mood: 80,
-      stamina: 100,
+      totalExp: 0,
+      coins: 100, // 初始金币
+      satiety: initSatiety,
+      mood: initMood,
+      stamina: initStamina,
+      cleanliness: initCleanliness,
+      health: 5,
       status: 'idle',
+      generation: 1,
+      gender: Math.random() > 0.5 ? 'male' : 'female',
+      // 初始战力属性
+      force: 5,
+      intelligence: 5,
+      charm: 5,
     }, { transaction: t });
 
     await t.commit();
@@ -130,18 +142,45 @@ async function deletePet(userId, petId) {
 
 // 实时计算属性衰减（前端读取时使用）
 function getRealtimeStats(pet) {
-  const now = Date.now();
-  const lastUpdated = new Date(pet.updatedAt).getTime();
-  const minutesPassed = Math.floor((now - lastUpdated) / (10 * 60 * 1000));
-  const decayPerCycle = 2;
-  const decay = minutesPassed * decayPerCycle;
+  const now = new Date();
+  const lastUpdate = new Date(pet.updatedAt);
+
+  // 离线判断：仅基于实际互动时间
+  const lastInteraction = Math.max(
+    pet.lastFedAt ? new Date(pet.lastFedAt).getTime() : 0,
+    pet.lastPlayedAt ? new Date(pet.lastPlayedAt).getTime() : 0,
+    pet.lastTaskAt ? new Date(pet.lastTaskAt).getTime() : 0
+  );
+  const isOffline = (now.getTime() - lastInteraction) > 60 * 60 * 1000; // 1小时
+  const decayMultiplier = isOffline ? 2 : 1;
+
+  const minutesPassed = Math.floor((now.getTime() - lastUpdate.getTime()) / (60 * 1000));
+  const decayPerCycle = 2 * decayMultiplier; // 每 10 分钟衰减 2 * 倍率
+  const cyclesPassed = Math.floor(minutesPassed / 10);
+  const totalDecay = decayPerCycle * cyclesPassed;
+
+  // 计算实时值（不低于 0）
+  const satiety = Math.max(0, pet.satiety - totalDecay);
+  const mood = Math.max(0, pet.mood - totalDecay);
+  const cleanliness = Math.max(0, (pet.cleanliness !== undefined ? pet.cleanliness : 80) - totalDecay);
+
+  // 体力恢复：仅 idle 宠物
+  const staminaRecovery = pet.status === 'idle' ? 5 * cyclesPassed : 0;
+  const stamina = Math.min(100, pet.stamina + staminaRecovery);
 
   return {
-    satiety: Math.max(0, pet.satiety - decay),
-    mood: Math.max(0, pet.mood - decay),
-    stamina: Math.min(100, pet.stamina + minutesPassed * 5), // 体力恢复
-    moodState: pet.moodState,
-    minutesSinceUpdate: minutesPassed,
+    pet,
+    baseAttrs: { satiety, mood, stamina, cleanliness },
+    maxAttrs: { maxSatiety: 100, maxMood: 100, maxStamina: 100 },
+    battleAttrs: {
+      force: pet.force,
+      intelligence: pet.intelligence,
+      charm: pet.charm,
+      totalForce: pet.totalForce,
+      battlePower: pet.battlePower,
+      battleStats: pet.battleStats,
+    },
+    isOffline,
   };
 }
 

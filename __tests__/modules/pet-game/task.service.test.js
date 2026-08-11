@@ -1,8 +1,22 @@
+// Mock sequelize database (transaction support)
+const mockTransaction = {
+  commit: jest.fn().mockResolvedValue(),
+  rollback: jest.fn().mockResolvedValue(),
+  LOCK: { UPDATE: 'UPDATE' },
+};
+jest.mock('../../../src/config/database', () => ({
+  sequelize: {
+    transaction: jest.fn().mockResolvedValue(mockTransaction),
+  },
+}));
+
 // Mock models
 jest.mock('../../../src/modules/pet-game/models', () => ({
   Pet: {
     findOne: jest.fn(),
     findByPk: jest.fn(),
+    findAll: jest.fn(),
+    count: jest.fn(),
   },
   Task: {
     findByPk: jest.fn(),
@@ -90,8 +104,9 @@ describe('TaskService', () => {
 
     it('should assign task successfully', async () => {
       const pet = {
-        id: 1, status: 'idle', level: 5, satiety: 80, stamina: 100,
+        id: 1, status: 'idle', level: 5, satiety: 80, stamina: 100, totalExp: 0,
         update: jest.fn().mockResolvedValue(true),
+        increment: jest.fn().mockResolvedValue(true),
       };
       Pet.findOne.mockResolvedValue(pet);
       Task.findByPk.mockResolvedValue({
@@ -102,10 +117,13 @@ describe('TaskService', () => {
 
       const result = await taskService.assignTask(1, 1, 1);
       expect(result.assignment).toBeDefined();
-      expect(pet.update).toHaveBeenCalledWith(expect.objectContaining({
-        stamina: 90,
-        status: 'busy',
-      }));
+      expect(pet.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          stamina: 90,
+          status: 'busy',
+        }),
+        expect.any(Object)
+      );
     });
   });
 
@@ -150,7 +168,8 @@ describe('TaskService', () => {
 
     it('should claim reward successfully', async () => {
       const pet = {
-        userId: 1, coins: 50,
+        userId: 1, coins: 50, totalExp: 0,
+        increment: jest.fn().mockResolvedValue(true),
         update: jest.fn().mockResolvedValue(true),
       };
       const assignment = {

@@ -97,12 +97,12 @@ async function createOrder(userId, items, petId, remark) {
       await OrderItem.create({ ...oi, orderId: order.id }, { transaction: t });
     }
 
-    await t.commit();
-
-    // 6. 入用户库存（事务外，因为 increment 自身原子）
+    // 6. 入用户库存（在事务内）
     for (const item of items) {
-      await inventoryService.addStock(userId, item.productId, item.quantity);
+      await inventoryService.addStock(userId, item.productId, item.quantity, t);
     }
+
+    await t.commit();
 
     return order.reload({ include: [{ model: OrderItem, as: 'items' }] });
   } catch (err) {

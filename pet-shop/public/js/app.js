@@ -53,12 +53,12 @@ class PetShop {
       // 优先从后端 API 获取，失败则回退到 JSON
       let products = [];
       if (typeof ApiClient !== 'undefined') {
-        const data = await ApiClient.get('/shop/products?pageSize=100');
+        const data = await ApiClient.get('/shop/?pageSize=100');
         if (data && data.data && data.data.list) {
           products = data.data.list.map((p) => ({
             id: p.id,
             name: p.name,
-            category: p.type === 'food' ? 'food' : p.type === 'toy' ? 'toy' : 'medicine',
+            category: p.type === 'food' ? 'food' : p.type === 'toy' ? 'toy' : 'accessory',
             price: parseFloat(p.price),
             originalPrice: p.originalPrice ? parseFloat(p.originalPrice) : null,
             emoji: p.image || '📦',

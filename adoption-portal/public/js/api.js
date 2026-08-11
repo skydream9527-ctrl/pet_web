@@ -161,3 +161,84 @@ async function logout() {
   await ApiClient.logout();
   window.location.href = '/login.html';
 }
+
+// ===== M1+M2 接口封装 =====
+const PetAPI = {
+  // 战斗相关
+  getOpponents: (difficulty) => {
+    const qs = difficulty ? `?difficulty=${difficulty}` : '';
+    return ApiClient.get(`/pet/battles/opponents${qs}`);
+  },
+  matchOpponents: (petId) => ApiClient.get(`/pet/battles/opponents/match?petId=${petId}`),
+  getOpponentDetail: (id) => ApiClient.get(`/pet/battles/opponents/${id}`),
+  startBattle: (petId, opponentId) => ApiClient.post('/pet/battles/start', { petId, opponentId }),
+  getBattleRecords: (petId, limit = 20) => ApiClient.get(`/pet/battles/records?petId=${petId}&limit=${limit}`),
+  getBattleLeaderboard: (limit = 20) => ApiClient.get(`/pet/battles/leaderboard?limit=${limit}`),
+
+  // 课程
+  getCourses: (filters = {}) => {
+    const qs = new URLSearchParams(filters).toString();
+    return ApiClient.get(`/pet/courses${qs ? '?' + qs : ''}`);
+  },
+  getCourseDetail: (id) => ApiClient.get(`/pet/courses/${id}`),
+  enrollCourse: (courseId, petId) => ApiClient.post(`/pet/courses/${courseId}/enroll`, { petId }),
+  studyLesson: (courseId, petId) => ApiClient.post(`/pet/courses/${courseId}/study`, { petId }),
+  getMyEnrollments: (petId) => ApiClient.get(`/pet/courses/my?petId=${petId}`),
+  dropCourse: (courseId, petId) => ApiClient.post(`/pet/courses/${courseId}/drop`, { petId }),
+
+  // 打工
+  getJobs: () => ApiClient.get('/pet/jobs'),
+  getJobDetail: (id) => ApiClient.get(`/pet/jobs/${id}`),
+  assignJob: (jobId, petId) => ApiClient.post(`/pet/jobs/${jobId}/assign`, { petId }),
+  workJob: (jobId, petId) => ApiClient.post(`/pet/jobs/${jobId}/work`, { petId }),
+  getMyJobs: (petId) => ApiClient.get(`/pet/jobs/my?petId=${petId}`),
+
+  // ===== M3 装扮套装 =====
+  getCosmetics: (filters = {}) => {
+    const qs = new URLSearchParams(filters).toString();
+    return ApiClient.get(`/pet/cosmetics${qs ? '?' + qs : ''}`);
+  },
+  getCosmeticDetail: (id) => ApiClient.get(`/pet/cosmetics/${id}`),
+  buyCosmetic: (cosmeticId, petId) => ApiClient.post(`/pet/cosmetics/${cosmeticId}/buy`, { petId }),
+  equipCosmetic: (petId, petCosmeticId) => ApiClient.post('/pet/cosmetics/equip', { petId, petCosmeticId }),
+  unequipCosmetic: (petCosmeticId) => ApiClient.post('/pet/cosmetics/unequip', { petCosmeticId }),
+  getMyCosmetics: (petId, onlyEquipped = false) => {
+    const qs = onlyEquipped ? `?petId=${petId}&onlyEquipped=true` : `?petId=${petId}`;
+    return ApiClient.get(`/pet/cosmetics/my${qs}`);
+  },
+  getMyActivatedSets: (petId) => ApiClient.get(`/pet/cosmetics/my-sets?petId=${petId}`),
+  previewCosmetics: (petId, cosmeticIds) => ApiClient.post('/pet/cosmetics/preview', { petId, cosmeticIds }),
+  getCosmeticSets: () => ApiClient.get('/pet/cosmetics/sets'),
+  getCosmeticSetDetail: (id) => ApiClient.get(`/pet/cosmetics/sets/${id}`),
+
+  // ===== M4 社交-好友 =====
+  getFriends: () => ApiClient.get('/social/friends'),
+  visitFriend: (friendId, petId) => ApiClient.post(`/social/friends/${friendId}/visit`, { petId }),
+
+  // ===== M4 社交-婚姻 =====
+  proposeMarriage: (proposerPetId, targetPetId, ringId = null) =>
+    ApiClient.post('/social/marriage/propose', { proposerPetId, targetPetId, ringId }),
+  acceptMarriage: (marriageId) => ApiClient.post(`/social/marriage/${marriageId}/accept`),
+  declineMarriage: (marriageId) => ApiClient.post(`/social/marriage/${marriageId}/decline`),
+  interactMarriage: (marriageId, action) => ApiClient.post(`/social/marriage/${marriageId}/interact`, { action }),
+  incubateEgg: (marriageId) => ApiClient.post(`/social/marriage/${marriageId}/incubate`),
+  getMyMarriage: (petId) => ApiClient.get(`/social/marriage/my?petId=${petId}`),
+  getMyEggs: () => ApiClient.get('/social/marriage/eggs/my'),
+  hatchEgg: (eggId) => ApiClient.post(`/social/marriage/eggs/${eggId}/hatch`),
+
+  // ===== M4 族谱 =====
+  getPedigreeTree: (petId, depth = 3) => ApiClient.get(`/social/pedigree/${petId}?depth=${depth}`),
+  checkKinship: (petId, otherPetId) => ApiClient.get(`/social/pedigree/${petId}/kinship/${otherPetId}`),
+
+  // ===== M5 小游戏 =====
+  getGames: (filters = {}) => {
+    const qs = new URLSearchParams(filters).toString();
+    return ApiClient.get(`/pet/games${qs ? '?' + qs : ''}`);
+  },
+  getGameDetail: (id) => ApiClient.get(`/pet/games/${id}`),
+  startGame: (gameId, petId) => ApiClient.post(`/pet/games/${gameId}/start`, { petId }),
+  submitGameResult: (gameId, petId, score, result) =>
+    ApiClient.post(`/pet/games/${gameId}/submit`, { petId, score, result }),
+  getGameRecords: (petId, limit = 20) => ApiClient.get(`/pet/games/records?petId=${petId}&limit=${limit}`),
+  getGameLeaderboard: (gameId, limit = 20) => ApiClient.get(`/pet/games/${gameId}/leaderboard?limit=${limit}`),
+};

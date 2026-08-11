@@ -44,6 +44,16 @@ module.exports = {
   // 任务域（72xx）
   TASK_ASSIGNMENT_NOT_FOUND: 7201,
 
+  // 装扮套装域（73xx）
+  COSMETIC_PREVIEW_LIMIT_EXCEEDED: 7304,  // 试穿装扮数量超过 9 件
+  COSMETIC_SET_NOT_FOUND: 7305,           // 套装不存在
+
+  // 战斗域（77xx）
+  BATTLE_OPPONENT_NOT_FOUND: 7701,
+  BATTLE_DIFFICULTY_MISMATCH: 7702,
+  BATTLE_DAILY_LIMIT_EXCEEDED: 7703,
+  BATTLE_COOLDOWN: 7704,
+
   // 错误消息映射
   messages: {
     0: '成功',
@@ -75,6 +85,12 @@ module.exports = {
     7110: '奖励已领取',
     7111: '请指定主宠物',
     7201: '任务指派不存在',
+    7304: '试穿装扮数量不能超过 9 件',
+    7305: '套装不存在',
+    7701: '对手不存在或已禁用',
+    7702: '对手难度不匹配',
+    7703: '今日挑战次数已用完',
+    7704: '战斗冷却中',
   },
 
   getMessage(code) {

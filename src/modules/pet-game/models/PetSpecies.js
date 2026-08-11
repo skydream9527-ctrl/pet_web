@@ -37,7 +37,24 @@ const PetSpecies = sequelize.define(
     baseStats: {
       type: DataTypes.JSON,
       allowNull: false,
-      comment: '基础属性 { maxSatiety, maxMood, maxStamina }',
+      defaultValue: {
+        maxSatiety: 100,
+        maxMood: 100,
+        maxStamina: 100,
+        maxCleanliness: 100,
+      },
+      comment: '基础属性 { maxSatiety, maxMood, maxStamina, maxCleanliness }',
+    },
+    // 成长阶段形象
+    stages: {
+      type: DataTypes.JSON,
+      defaultValue: {
+        egg: '🥚',
+        juvenile: '🐣',
+        youth: '🐥',
+        adult: '🐧',
+        mature: '🐧✨',
+      },
     },
     // 可选的定制颜色
     availableColors: {

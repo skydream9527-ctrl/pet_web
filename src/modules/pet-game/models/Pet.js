@@ -42,6 +42,11 @@ const Pet = sequelize.define(
       defaultValue: 0,
       comment: '当前经验值',
     },
+    totalExp: {
+      type: DataTypes.INTEGER,
+      defaultValue: 0,
+      allowNull: false,
+    },
     // 金币（宠物账户，用于购买商品）
     coins: {
       type: DataTypes.INTEGER,
@@ -63,6 +68,62 @@ const Pet = sequelize.define(
       type: DataTypes.INTEGER,
       defaultValue: 100,
       comment: '体力值 0-100，任务消耗',
+    },
+    // 清洁度
+    cleanliness: {
+      type: DataTypes.FLOAT,
+      defaultValue: 80,
+      allowNull: false,
+      validate: { min: 0, max: 200 },
+    },
+    // 健康值
+    health: {
+      type: DataTypes.INTEGER,
+      defaultValue: 5,
+      allowNull: false,
+      validate: { min: 0, max: 5 },
+    },
+    // 世代与性别
+    generation: {
+      type: DataTypes.INTEGER,
+      defaultValue: 1,
+      allowNull: false,
+    },
+    gender: {
+      type: DataTypes.ENUM('male', 'female'),
+      allowNull: true,
+    },
+    // 三大战力属性
+    force: {
+      type: DataTypes.INTEGER,
+      defaultValue: 5,
+      allowNull: false,
+      comment: '武力（基础 5）',
+    },
+    intelligence: {
+      type: DataTypes.INTEGER,
+      defaultValue: 5,
+      allowNull: false,
+      comment: '智力（基础 5）',
+    },
+    charm: {
+      type: DataTypes.INTEGER,
+      defaultValue: 5,
+      allowNull: false,
+      comment: '魅力（基础 5）',
+    },
+    // 对战记录
+    battleStats: {
+      type: DataTypes.JSON,
+      defaultValue: { win: 0, lose: 0, draw: 0, streak: 0, bestStreak: 0 },
+      comment: '对战记录',
+    },
+    // 出生蛋 ID（用于族谱追溯，领养宠物为 null）
+    originEggId: {
+      type: DataTypes.INTEGER,
+      field: 'origin_egg_id',
+      allowNull: true,
+      comment: '出生蛋 ID',
     },
     // 上次互动时间
     lastFedAt: {
@@ -95,6 +156,35 @@ const Pet = sequelize.define(
         if (m >= 40) return '😐';
         if (m >= 20) return '😢';
         return '😭';
+      },
+    },
+    // 战力总和（同步计算）
+    totalForce: {
+      type: DataTypes.VIRTUAL,
+      get() {
+        return (this.force || 0) + (this.intelligence || 0) + (this.charm || 0);
+      },
+    },
+    // 战斗力评分（用于匹配对手）
+    battlePower: {
+      type: DataTypes.VIRTUAL,
+      get() {
+        const base = (this.level || 1) * 10;
+        const attr = this.totalForce || 0;
+        const streakBonus = (this.battleStats && this.battleStats.streak) ? this.battleStats.streak * 5 : 0;
+        return base + attr + streakBonus;
+      },
+    },
+    // 成长阶段
+    stage: {
+      type: DataTypes.VIRTUAL,
+      get() {
+        const level = this.level;
+        if (level <= 4) return 'egg';
+        if (level <= 9) return 'juvenile';
+        if (level <= 14) return 'youth';
+        if (level <= 19) return 'adult';
+        return 'mature';
       },
     },
   },

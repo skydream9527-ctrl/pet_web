@@ -1,14 +1,17 @@
 const { UserItem, Product } = require('../models');
 const { sequelize } = require('../../../config/database');
 
-// 增加用户库存（购买时调用）
-async function addStock(userId, productId, quantity) {
+// 增加用户库存（购买时调用，支持事务参数）
+async function addStock(userId, productId, quantity, transaction = null) {
+  const options = transaction ? { transaction } : {};
   const [item, created] = await UserItem.findOrCreate({
     where: { userId, productId },
     defaults: { userId, productId, quantity: 0 },
+    ...options,
   });
-  await item.increment('quantity', { by: quantity });
-  return item.reload();
+  await item.increment('quantity', { by: quantity, ...options });
+  await item.reload(options);
+  return item;
 }
 
 // 消费库存（喂食/玩耍时由养成域调用）

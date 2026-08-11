@@ -22,6 +22,7 @@ const MOOD_PENALTY_EXP = 5;              // 每次扣 5 经验
  * - 活跃用户：每个周期衰减 2 点 satiety 和 mood
  * - 离线用户（超过 1 小时未互动）：衰减速率 ×2
  * - idle 宠物恢复体力
+ * - cleanliness 与 satiety 同速衰减
  */
 async function runDecayCycle() {
   const now = new Date();
@@ -47,8 +48,7 @@ async function runDecayCycle() {
       const lastInteraction = Math.max(
         pet.lastFedAt ? new Date(pet.lastFedAt).getTime() : 0,
         pet.lastPlayedAt ? new Date(pet.lastPlayedAt).getTime() : 0,
-        pet.lastTaskAt ? new Date(pet.lastTaskAt).getTime() : 0,
-        lastUpdate.getTime()
+        pet.lastTaskAt ? new Date(pet.lastTaskAt).getTime() : 0
       );
       const isOffline = (now.getTime() - lastInteraction) > OFFLINE_THRESHOLD_MINUTES * 60 * 1000;
       const decayMultiplier = isOffline ? OFFLINE_DECAY_MULTIPLIER : 1;
@@ -57,6 +57,9 @@ async function runDecayCycle() {
       // 计算新属性值（不低于 0）
       const newSatiety = Math.max(0, pet.satiety - totalDecay);
       const newMood = Math.max(0, pet.mood - totalDecay);
+      // 清洁度与饱食度同速衰减
+      const currentCleanliness = pet.cleanliness !== undefined ? pet.cleanliness : 80;
+      const newCleanliness = Math.max(0, currentCleanliness - totalDecay);
 
       // 体力恢复（仅 idle 宠物）
       let newStamina = pet.stamina;
@@ -68,6 +71,7 @@ async function runDecayCycle() {
       await pet.update({
         satiety: newSatiety,
         mood: newMood,
+        cleanliness: newCleanliness,
         stamina: newStamina,
       });
       processedCount++;
@@ -99,12 +103,8 @@ async function runMoodPenalty() {
   for (const pet of sadPets) {
     try {
       const newExp = Math.max(0, pet.exp - MOOD_PENALTY_EXP);
-      // 如果经验归零且等级 > 1，降级
-      let newLevel = pet.level;
-      if (newExp === 0 && pet.level > 1) {
-        newLevel = pet.level - 1;
-      }
-      await pet.update({ exp: newExp, level: newLevel });
+      // 仅扣经验，不降级，避免数据丢失
+      await pet.update({ exp: newExp });
       penalizedCount++;
     } catch (err) {
       logError(`Mood penalty failed for pet ${pet.id}: ${err.message}`);

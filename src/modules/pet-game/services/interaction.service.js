@@ -1,77 +1,140 @@
 const { Pet } = require('../models');
-const inventoryService = require('../../shop/services/inventory.service');
+const { UserItem, Product } = require('../../shop/models');
+const { sequelize } = require('../../../config/database');
+const { Op } = require('sequelize');
 
 async function feed(userId, petId, productId) {
-  // 1. 校验宠物
-  const pet = await Pet.findOne({ where: { id: petId, userId } });
-  if (!pet) {
-    const err = new Error('宠物不存在或不属于您');
-    err.code = 7107;
+  const transaction = await sequelize.transaction();
+  try {
+    // 1. 锁定宠物行
+    const pet = await Pet.findOne({
+      where: { id: petId, userId },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!pet) {
+      throw { code: 7107, message: '宠物不存在或不属于您' };
+    }
+
+    // 2. 查找库存物品（含商品信息，加行锁）
+    const userItem = await UserItem.findOne({
+      where: { userId, productId },
+      include: [{ model: Product, as: 'product' }],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!userItem || userItem.quantity <= 0) {
+      throw { code: 7002, message: '库存不足' };
+    }
+
+    // 3. 校验商品类型
+    if (userItem.product.type !== 'food') {
+      throw { code: 7003, message: '该物品不是食物' };
+    }
+
+    // 4. 原子扣库存
+    const [affectedCount] = await UserItem.update(
+      { quantity: sequelize.literal('quantity - 1') },
+      { where: { id: userItem.id, quantity: { [Op.gt]: 0 } }, transaction }
+    );
+    if (affectedCount === 0) {
+      throw { code: 7002, message: '库存不足' };
+    }
+
+    // 查询物种基础属性
+    const { PetSpecies } = require('../models');
+    const species = await PetSpecies.findByPk(pet.speciesId, { transaction });
+
+    // 5. 加饱食度
+    const effect = userItem.product.effect || {};
+    const recovery = effect.value || 10;
+    const oldSatiety = pet.satiety;
+    const maxSatiety = (species && species.baseStats && species.baseStats.maxSatiety) || 100;
+    const newSatiety = Math.min(maxSatiety, oldSatiety + recovery);
+    const actualRecovery = newSatiety - oldSatiety;
+
+    await pet.update(
+      {
+        satiety: newSatiety,
+        lastFedAt: new Date(),
+      },
+      { transaction }
+    );
+
+    await transaction.commit();
+    return { pet, recovered: recovery, actualRecovery };
+  } catch (err) {
+    await transaction.rollback();
     throw err;
   }
-
-  // 2. 消耗库存（原子操作）
-  const item = await inventoryService.consumeStock(userId, productId, 1);
-  if (!item) {
-    const err = new Error('库存不足');
-    err.code = 7002;
-    throw err;
-  }
-
-  // 3. 校验商品是食物类型
-  const product = item.product;
-  if (!product || product.type !== 'food' || !product.effect || product.effect.target !== 'satiety') {
-    // 已消耗的库存回退
-    await inventoryService.addStock(userId, productId, 1);
-    const err = new Error('该商品不是食物');
-    err.code = 7003;
-    throw err;
-  }
-
-  // 4. 恢复饱食度
-  const newSatiety = Math.min(100, pet.satiety + product.effect.value);
-  await pet.update({
-    satiety: newSatiety,
-    lastFedAt: new Date(),
-  });
-
-  return { pet, recovered: product.effect.value, actualRecovery: newSatiety - pet.satiety + product.effect.value };
 }
 
 async function play(userId, petId, productId) {
-  // 1. 校验宠物
-  const pet = await Pet.findOne({ where: { id: petId, userId } });
-  if (!pet) {
-    const err = new Error('宠物不存在或不属于您');
-    err.code = 7107;
+  const transaction = await sequelize.transaction();
+  try {
+    // 1. 锁定宠物行
+    const pet = await Pet.findOne({
+      where: { id: petId, userId },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!pet) {
+      throw { code: 7107, message: '宠物不存在或不属于您' };
+    }
+
+    // 2. 查找库存物品（含商品信息，加行锁）
+    const userItem = await UserItem.findOne({
+      where: { userId, productId },
+      include: [{ model: Product, as: 'product' }],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!userItem || userItem.quantity <= 0) {
+      throw { code: 7002, message: '库存不足' };
+    }
+
+    // 3. 校验商品类型
+    if (userItem.product.type !== 'toy') {
+      throw { code: 7003, message: '该物品不是玩具' };
+    }
+
+    // 4. 原子扣库存
+    const [affectedCount] = await UserItem.update(
+      { quantity: sequelize.literal('quantity - 1') },
+      { where: { id: userItem.id, quantity: { [Op.gt]: 0 } }, transaction }
+    );
+    if (affectedCount === 0) {
+      throw { code: 7002, message: '库存不足' };
+    }
+
+    // 查询物种基础属性
+    const { PetSpecies } = require('../models');
+    const species = await PetSpecies.findByPk(pet.speciesId, { transaction });
+
+    // 5. 加心情
+    const effect = userItem.product.effect || {};
+    const recovery = effect.value || 10;
+    const oldMood = pet.mood;
+    const maxMood = (species && species.baseStats && species.baseStats.maxMood) || 100;
+    const newMood = Math.min(maxMood, oldMood + recovery);
+    const actualRecovery = newMood - oldMood;
+
+    await pet.update(
+      {
+        mood: newMood,
+        lastPlayedAt: new Date(),
+      },
+      { transaction }
+    );
+
+    await transaction.commit();
+    return { pet, recovered: recovery, actualRecovery };
+  } catch (err) {
+    await transaction.rollback();
     throw err;
   }
-
-  // 2. 消耗库存
-  const item = await inventoryService.consumeStock(userId, productId, 1);
-  if (!item) {
-    const err = new Error('库存不足');
-    err.code = 7002;
-    throw err;
-  }
-
-  // 3. 校验是玩具类型
-  const product = item.product;
-  if (!product || product.type !== 'toy' || !product.effect || product.effect.target !== 'mood') {
-    await inventoryService.addStock(userId, productId, 1);
-    const err = new Error('该商品不是玩具');
-    err.code = 7003;
-    throw err;
-  }
-
-  // 4. 恢复心情
-  const newMood = Math.min(100, pet.mood + product.effect.value);
-  await pet.update({
-    mood: newMood,
-    lastPlayedAt: new Date(),
-  });
-
-  return { pet, recovered: product.effect.value };
 }
 
 module.exports = { feed, play };

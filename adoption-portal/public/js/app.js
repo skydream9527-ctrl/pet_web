@@ -54,6 +54,16 @@ const PetGameApp = {
               <div class="pet-stat-label">体力</div>
             </div>
           </div>
+          <div class="pet-stats" style="margin-top:8px;">
+            <div class="pet-stat">
+              <div class="pet-stat-value" style="color:#e74c3c;">⚔️${pet.battlePower || 30}</div>
+              <div class="pet-stat-label">战斗力</div>
+            </div>
+            <div class="pet-stat">
+              <div class="pet-stat-value" style="color:#f39c12;">🔥${(pet.battleStats && pet.battleStats.streak) || 0}</div>
+              <div class="pet-stat-label">连胜</div>
+            </div>
+          </div>
           <div class="stat-bar"><div class="stat-bar-fill satiety" style="width:${satiety}%"></div></div>
           <div style="height:4px"></div>
           <div class="stat-bar"><div class="stat-bar-fill mood" style="width:${mood}%"></div></div>
@@ -171,6 +181,49 @@ const PetGameApp = {
     const statusMap = { idle: '空闲', busy: '忙碌中', sleeping: '睡眠中' };
 
     const container = document.getElementById('petDetail');
+    // 战力面板
+    const battleStats = pet.battleStats || { win: 0, lose: 0, draw: 0, streak: 0, bestStreak: 0 };
+    const attrCap = 10 + pet.level * 5;
+    const forcePct = Math.min(100, (pet.force / attrCap) * 100);
+    const intelPct = Math.min(100, (pet.intelligence / attrCap) * 100);
+    const charmPct = Math.min(100, (pet.charm / attrCap) * 100);
+
+    const battlePanelHtml = `
+      <div class="card" style="margin-top:20px;">
+        <h3 style="margin-bottom:16px;">⚔️ 战力面板</h3>
+        <div class="grid grid-3" style="margin-bottom:16px;">
+          <div style="text-align:center;">
+            <div style="font-size:24px;font-weight:700;color:#e74c3c;">⚔️ ${pet.force || 5}</div>
+            <div style="font-size:12px;color:#999;">武力 / ${attrCap}</div>
+            <div class="stat-bar" style="margin-top:4px;"><div class="stat-bar-fill" style="width:${forcePct}%;background:#e74c3c;"></div></div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:24px;font-weight:700;color:#3498db;">🧠 ${pet.intelligence || 5}</div>
+            <div style="font-size:12px;color:#999;">智力 / ${attrCap}</div>
+            <div class="stat-bar" style="margin-top:4px;"><div class="stat-bar-fill" style="width:${intelPct}%;background:#3498db;"></div></div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:24px;font-weight:700;color:#9b59b6;">✨ ${pet.charm || 5}</div>
+            <div style="font-size:12px;color:#999;">魅力 / ${attrCap}</div>
+            <div class="stat-bar" style="margin-top:4px;"><div class="stat-bar-fill" style="width:${charmPct}%;background:#9b59b6;"></div></div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-around;padding:12px 0;border-top:1px solid #eee;">
+          <div>总战力: <strong style="color:#f39c12;">${pet.totalForce || 15}</strong></div>
+          <div>战斗力: <strong style="color:#e74c3c;">${pet.battlePower || 30}</strong></div>
+          <div>连胜: <strong style="color:#e67e22;">🔥 ${battleStats.streak || 0}</strong></div>
+          <div>最高连胜: <strong>${battleStats.bestStreak || 0}</strong></div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">
+          <span style="padding:4px 8px;background:#d4edda;border-radius:4px;font-size:12px;">胜 ${battleStats.win || 0}</span>
+          <span style="padding:4px 8px;background:#f8d7da;border-radius:4px;font-size:12px;">负 ${battleStats.lose || 0}</span>
+          <span style="padding:4px 8px;background:#fff3cd;border-radius:4px;font-size:12px;">平 ${battleStats.draw || 0}</span>
+        </div>
+        <div style="text-align:center;margin-top:16px;">
+          <a href="/battle.html?petId=${pet.id}" class="btn btn-primary">⚔️ 前往竞技场</a>
+        </div>
+      </div>
+    `;
     container.innerHTML = `
       <div class="card">
         <div style="text-align:center;margin-bottom:24px;">
@@ -210,6 +263,7 @@ const PetGameApp = {
           <div class="stat-bar"><div class="stat-bar-fill stamina" style="width:${stamina}%"></div></div>
         </div>
 
+        ${battlePanelHtml}
         <div class="interaction-panel">
           <div class="interaction-btn" onclick="PetGameApp.openUseItemModal('feed')">
             <span class="btn-icon">🍖</span>
@@ -226,10 +280,35 @@ const PetGameApp = {
             <div class="btn-label">派遣任务</div>
             <div class="btn-desc">做任务赚金币</div>
           </div>
+          <div class="interaction-btn" onclick="window.location.href='/courses.html?petId=${pet.id}'">
+            <span class="btn-icon">📚</span>
+            <div class="btn-label">学习课程</div>
+            <div class="btn-desc">提升战力属性</div>
+          </div>
+          <div class="interaction-btn" onclick="window.location.href='/jobs.html?petId=${pet.id}'">
+            <span class="btn-icon">💼</span>
+            <div class="btn-label">打工赚钱</div>
+            <div class="btn-desc">消耗体力赚金币</div>
+          </div>
           <div class="interaction-btn" onclick="window.open('http://localhost:3000', '_blank')">
             <span class="btn-icon">🛒</span>
             <div class="btn-label">去商店</div>
             <div class="btn-desc">购买食物和玩具</div>
+          </div>
+          <div class="interaction-btn" onclick="window.location.href='/cosmetics.html?petId=${pet.id}'">
+            <span class="btn-icon">🎨</span>
+            <div class="btn-label">装扮</div>
+            <div class="btn-desc">购买和装备</div>
+          </div>
+          <div class="interaction-btn" onclick="window.location.href='/marriage.html?petId=${pet.id}'">
+            <span class="btn-icon">💕</span>
+            <div class="btn-label">婚姻</div>
+            <div class="btn-desc">结婚培育后代</div>
+          </div>
+          <div class="interaction-btn" onclick="window.location.href='/pedigree.html?petId=${pet.id}'">
+            <span class="btn-icon">🌳</span>
+            <div class="btn-label">族谱</div>
+            <div class="btn-desc">查看祖先</div>
           </div>
         </div>
 
@@ -243,7 +322,7 @@ const PetGameApp = {
   async openUseItemModal(action) {
     const title = action === 'feed' ? '选择食物' : '选择玩具';
     document.getElementById('useItemTitle').textContent = title;
-    const res = await ApiClient.get('/shop/cart/items');
+    const res = await ApiClient.get('/shop/items');
     if (!res || !res.data) return;
     const items = res.data.filter((i) => {
       const type = i.product ? i.product.type : '';
@@ -356,7 +435,7 @@ const PetGameApp = {
     // 加载该宠物的派遣记录
     const [petsRes, assignmentsRes] = await Promise.all([
       ApiClient.get(`/pets/${petId}`),
-      ApiClient.get(`/pets/${petId}/assignments`),
+      ApiClient.get(`/tasks/${petId}/assignments`),
     ]);
     
     if (!petsRes || !petsRes.data) return;
@@ -405,7 +484,7 @@ const PetGameApp = {
         const now = new Date();
         const isCompleted = a.status === 'completed';
         const isInProgress = a.status === 'in_progress';
-        const canClaim = isInProgress && completes <= now;
+        const canClaim = (isInProgress && completes <= now) || (isCompleted && !a.rewardClaimed);
         const progress = isInProgress ? Math.min(100, Math.max(0, ((now - new Date(a.startedAt)) / (completes - new Date(a.startedAt))) * 100)) : 100;
         return `
           <div class="task-card">
@@ -435,7 +514,7 @@ const PetGameApp = {
   },
 
   async assignTask(petId, taskId) {
-    const res = await ApiClient.post(`/pets/${petId}/assign`, { taskId });
+    const res = await ApiClient.post(`/tasks/${petId}/assign`, { taskId });
     if (res && res.code === 0) {
       showToast('任务已派遣', 'success');
       // 刷新弹窗

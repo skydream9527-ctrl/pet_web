@@ -6,10 +6,12 @@ const taskService = require('./task.service');
 const TASK_SETTLE_INTERVAL_MS = 60 * 1000;       // 1 分钟
 const DECAY_INTERVAL_MS = 10 * 60 * 1000;          // 10 分钟
 const MOOD_PENALTY_INTERVAL_MS = 30 * 60 * 1000;   // 30 分钟
+const JOB_CHECK_INTERVAL_MS = 2 * 60 * 1000;       // 2 分钟
 
 let taskSettleTimer = null;
 let decayTimer = null;
 let moodPenaltyTimer = null;
+let jobCheckTimer = null;
 let isRunning = false;
 
 // 单次任务结算（包装 taskService.checkCompletedTasks 容错）
@@ -42,6 +44,19 @@ async function runMoodPenalty() {
   }
 }
 
+// 打工完成检查
+async function runJobCheck() {
+  try {
+    const jobService = require('./job.service');
+    const count = await jobService.checkCompletedJobs();
+    if (count > 0) {
+      logInfo(`Job check: ${count} jobs completed`);
+    }
+  } catch (err) {
+    logError(`Job check failed: ${err.message}`);
+  }
+}
+
 /**
  * 启动所有定时任务
  */
@@ -64,6 +79,10 @@ function start() {
   moodPenaltyTimer = setInterval(runMoodPenalty, MOOD_PENALTY_INTERVAL_MS);
   logInfo('Scheduler started: mood penalty (30min interval)');
 
+  // 打工完成检查：每 2 分钟
+  jobCheckTimer = setInterval(runJobCheck, JOB_CHECK_INTERVAL_MS);
+  logInfo('Scheduler started: job check (2min interval)');
+
   // 启动后立即执行一次任务结算，避免重启后遗漏
   runTaskSettle();
 }
@@ -84,6 +103,10 @@ function stop() {
     clearInterval(moodPenaltyTimer);
     moodPenaltyTimer = null;
   }
+  if (jobCheckTimer) {
+    clearInterval(jobCheckTimer);
+    jobCheckTimer = null;
+  }
   isRunning = false;
   logInfo('Scheduler stopped');
 }
@@ -95,6 +118,7 @@ function getStatus() {
       taskSettle: TASK_SETTLE_INTERVAL_MS,
       decay: DECAY_INTERVAL_MS,
       moodPenalty: MOOD_PENALTY_INTERVAL_MS,
+      jobCheck: JOB_CHECK_INTERVAL_MS,
     },
   };
 }

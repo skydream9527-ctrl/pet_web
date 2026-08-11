@@ -9,7 +9,8 @@ async function initPetGameSeed() {
       category: 'cat',
       rarity: 'common',
       description: '十只橘猫九只胖，可爱亲人',
-      baseStats: { maxSatiety: 100, maxMood: 100, maxStamina: 100 },
+      baseStats: { maxSatiety: 120, maxMood: 120, maxStamina: 80, maxCleanliness: 100 },
+      stages: { egg: '🥚', juvenile: '🐣', youth: '🐥', adult: '🐧', mature: '🐧✨' },
       availableColors: ['#FFA500', '#FFE4B5', '#FFDAB9'],
       availableSlots: ['head', 'body'],
       adoptCost: 0,
@@ -20,7 +21,8 @@ async function initPetGameSeed() {
       category: 'dog',
       rarity: 'common',
       description: '忠诚可爱的柴犬',
-      baseStats: { maxSatiety: 110, maxMood: 100, maxStamina: 120 },
+      baseStats: { maxSatiety: 120, maxMood: 100, maxStamina: 120, maxCleanliness: 100 },
+      stages: { egg: '🥚', juvenile: '🐣', youth: '🐥', adult: '🐧', mature: '🐧✨' },
       availableColors: ['#D2691E', '#F4A460', '#DEB887'],
       availableSlots: ['head', 'body'],
       adoptCost: 0,
@@ -31,7 +33,8 @@ async function initPetGameSeed() {
       category: 'cat',
       rarity: 'rare',
       description: '温柔优雅的布偶猫',
-      baseStats: { maxSatiety: 100, maxMood: 120, maxStamina: 100 },
+      baseStats: { maxSatiety: 120, maxMood: 120, maxStamina: 80, maxCleanliness: 100 },
+      stages: { egg: '🥚', juvenile: '🐣', youth: '🐥', adult: '🐧', mature: '🐧✨' },
       availableColors: ['#FFFFFF', '#E6E6FA'],
       availableSlots: ['head', 'body', 'accessory'],
       adoptCost: 50,
@@ -42,7 +45,8 @@ async function initPetGameSeed() {
       category: 'dog',
       rarity: 'rare',
       description: '精力旺盛的哈士奇',
-      baseStats: { maxSatiety: 100, maxMood: 100, maxStamina: 150 },
+      baseStats: { maxSatiety: 120, maxMood: 100, maxStamina: 120, maxCleanliness: 100 },
+      stages: { egg: '🥚', juvenile: '🐣', youth: '🐥', adult: '🐧', mature: '🐧✨' },
       availableColors: ['#808080', '#000000', '#C0C0C0'],
       availableSlots: ['head', 'body'],
       adoptCost: 50,
@@ -53,7 +57,8 @@ async function initPetGameSeed() {
       category: 'fantasy',
       rarity: 'legendary',
       description: '传说中的神秘生物',
-      baseStats: { maxSatiety: 150, maxMood: 150, maxStamina: 150 },
+      baseStats: { maxSatiety: 150, maxMood: 150, maxStamina: 150, maxCleanliness: 150 },
+      stages: { egg: '🥚', juvenile: '🐣', youth: '🐥', adult: '🐧', mature: '🐧✨' },
       availableColors: ['#FF69B4', '#9370DB', '#00CED1'],
       availableSlots: ['head', 'body', 'accessory'],
       adoptCost: 500,
@@ -129,4 +134,4 @@ async function initPetGameSeed() {
   console.log('✅ Pet game seed completed: ' + species.length + ' species, ' + tasks.length + ' tasks');
 }
 
-module.exports = { initPetGameSeed };
+module.exports = { initPetGameSeed, initCosmeticSetSeed: require('./cosmetic-sets').initCosmeticSetSeed };

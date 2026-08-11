@@ -48,7 +48,7 @@
     if (!ApiClient.isLoggedIn()) { window.location.href = '/login.html'; }
 
     async function loadInventory() {
-      const res = await ApiClient.get('/shop/cart/items');
+      const res = await ApiClient.get('/shop/items');
       if (!res || !res.data) return;
       const items = res.data;
       const grid = document.getElementById('itemGrid');

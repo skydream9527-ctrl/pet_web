@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>竞技场 - 电子宠物养成</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <div class="logo"><span>🐾</span>电子宠物养成</div>
+      <div class="nav-links">
+        <a href="/">我的宠物</a>
+        <a href="/adopt.html">领养中心</a>
+        <a href="/tasks.html">任务大厅</a>
+        <a href="/battle.html" class="active">竞技场</a>
+        <a href="/courses.html">学习</a>
+        <a href="/jobs.html">打工</a>
+        <a href="/cosmetics.html">装扮</a>
+        <a href="/games.html">小游戏</a>
+        <a href="/marriage.html">婚姻</a>
+        <a href="/pedigree.html">族谱</a>
+        <span id="navUser"></span>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-container">
+    <div style="margin-bottom:16px;">
+      <a href="/" style="color:#667eea;text-decoration:none;">← 返回</a>
+    </div>
+
+    <div id="petInfo" class="card"></div>
+
+    <h3 style="margin:24px 0 12px;">🎯 对手匹配</h3>
+    <div style="margin-bottom:12px;">
+      <button class="btn btn-primary" onclick="BattleApp.matchOpponents()">🔄 重新匹配</button>
+      <select id="difficultyFilter" onchange="BattleApp.loadOpponents()" style="padding:6px 12px;border-radius:4px;border:1px solid #ddd;">
+        <option value="">全部难度</option>
+        <option value="easy">🟢 简单</option>
+        <option value="normal">🟡 普通</option>
+        <option value="hard">🔴 困难</option>
+        <option value="elite">🟣 精英</option>
+        <option value="boss">💀 BOSS</option>
+      </select>
+    </div>
+    <div id="opponentList" class="grid grid-3"></div>
+
+    <h3 style="margin:32px 0 12px;">📊 战斗记录</h3>
+    <div id="recordsList" class="card"></div>
+
+    <h3 style="margin:32px 0 12px;">🏆 战力排行榜</h3>
+    <div id="leaderboard" class="card"></div>
+  </div>
+
+  <!-- 战斗结果弹窗 -->
+  <div id="battleModal" class="modal">
+    <div class="modal-content">
+      <span class="modal-close" onclick="document.getElementById('battleModal').classList.remove('show')">&times;</span>
+      <div id="battleContent"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/battle.js"></script>
+  <script>
+    if (!ApiClient.isLoggedIn()) { window.location.href = '/login.html'; }
+    updateNavAuth();
+    const params = new URLSearchParams(window.location.search);
+    const petId = params.get('petId');
+    if (petId) {
+      BattleApp.init(petId);
+    } else {
+      window.location.href = '/';
+    }
+  </script>
+</body>
+</html>

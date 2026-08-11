@@ -58,7 +58,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const requestedPath = req.url === '/' ? 'index.html' : req.url;
+  const requestedPath = req.url === '/' ? '/index.html' : req.url;
   let filePath = path.resolve(PUBLIC_DIR, '.' + requestedPath);
 
   const relative = path.relative(PUBLIC_DIR, filePath);

@@ -5,7 +5,10 @@ const initPermissions = require('../seeders/02-init-permissions');
 const initAdmin = require('../seeders/03-init-admin');
 const initRolePermissions = require('../seeders/04-init-role-permissions');
 const { initShopSeed } = require('../modules/shop/seeders');
-const { initPetGameSeed } = require('../modules/pet-game/seeders');
+const { initPetGameSeed, initCosmeticSetSeed } = require('../modules/pet-game/seeders');
+const { initCourseJobSeed } = require('../modules/pet-game/seeders/courses');
+const { initCosmeticSeed } = require('../modules/pet-game/seeders/cosmetics');
+const { initGameSeed } = require('../modules/pet-game/seeders/games');
 
 async function seed() {
   try {
@@ -15,24 +18,36 @@ async function seed() {
     console.log('Starting database seeding...');
 
     await initRoles();
-    console.log('✓ Roles seeded');
+    console.log('\u2713 Roles seeded');
 
     await initPermissions();
-    console.log('✓ Permissions seeded');
+    console.log('\u2713 Permissions seeded');
 
     await initAdmin();
-    console.log('✓ Admin user seeded');
+    console.log('\u2713 Admin user seeded');
 
     await initRolePermissions();
-    console.log('✓ Role-permission assignments seeded');
+    console.log('\u2713 Role-permission assignments seeded');
 
     await initShopSeed();
-    console.log('✓ Shop seeded');
+    console.log('\u2713 Shop seeded');
 
     await initPetGameSeed();
-    console.log('✓ Pet game seeded');
+    console.log('\u2713 Pet game seeded');
 
-    console.log('🎉 Database seeding completed successfully');
+    await initCourseJobSeed();
+    console.log('\u2713 Course/Job seeded');
+
+    await initCosmeticSetSeed();
+    console.log('\u2713 Cosmetic sets seeded');
+
+    await initCosmeticSeed();
+    console.log('\u2713 Cosmetics seeded');
+
+    await initGameSeed();
+    console.log('\u2713 Games seeded');
+
+    console.log('\u{1F389} Database seeding completed successfully');
     process.exit(0);
   } catch (error) {
     console.error('Database seeding failed:', error.message);
