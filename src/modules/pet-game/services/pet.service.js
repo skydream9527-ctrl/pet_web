@@ -1,5 +1,6 @@
 const { Pet, PetSpecies } = require('../models');
 const { User } = require('../../../models');
+const inventoryService = require('../../shop/services/inventory.service');
 const { sequelize } = require('../../../config/database');
 
 const MAX_PETS_PER_USER = 5;
@@ -127,9 +128,25 @@ async function updateAppearance(userId, petId, appearance, accessoryProductId) {
     err.code = 7107;
     throw err;
   }
-  // TODO: 如果使用装饰品，需消耗库存（调用 shop.inventoryService.consumeStock）
-  // 暂时直接更新形象
-  await pet.update({ appearance });
+  // 使用装饰品时消耗库存
+  if (accessoryProductId) {
+    const t = await sequelize.transaction();
+    try {
+      const item = await inventoryService.consumeStock(userId, accessoryProductId, 1);
+      if (!item) {
+        const err = new Error('装饰品库存不足或未拥有');
+        err.code = 7003;
+        throw err;
+      }
+      await pet.update({ appearance }, { transaction: t });
+      await t.commit();
+    } catch (err) {
+      await t.rollback();
+      throw err;
+    }
+  } else {
+    await pet.update({ appearance });
+  }
   return pet;
 }
 

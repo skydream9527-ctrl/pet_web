@@ -1,0 +1,118 @@
+version: '3.8'
+
+services:
+  # ============ MySQL 数据库 ============
+  mysql:
+    image: mysql:8.0
+    container_name: petshop-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: petshop123
+      MYSQL_DATABASE: petshop
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-ppetshop123"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - petshop-net
+
+  # ============ Redis 缓存 ============
+  redis:
+    image: redis:7-alpine
+    container_name: petshop-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - petshop-net
+
+  # ============ 后端服务 ============
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: petshop-backend
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: petshop
+      DB_USER: root
+      DB_PASSWORD: petshop123
+      REDIS_URL: redis://redis:6379
+      # ⚠️ 生产环境务必替换为强随机密钥
+      JWT_SECRET: dev-secret-key-change-in-prod
+      JWT_EXPIRES_IN: 7d
+      CORS_ORIGINS: http://localhost:3002,http://localhost:8000
+      FRONTEND_URL: http://localhost:3002
+      # 邮件服务留空（按需配置）
+      EMAIL_HOST: ""
+      EMAIL_PORT: ""
+      EMAIL_SECURE: ""
+      EMAIL_USER: ""
+      EMAIL_PASS: ""
+      ADMIN_INIT_PASSWORD: ""
+    networks:
+      - petshop-net
+
+  # ============ 前端 1：adoption-portal（Node 静态服务 + API 代理）============
+  # 该服务仅使用 Node 内置模块，无需 npm install，直接用 node:20-alpine 运行
+  adoption-portal:
+    image: node:20-alpine
+    container_name: petshop-adoption-portal
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./adoption-portal:/app
+    ports:
+      - "3002:3002"
+    environment:
+      PORT: 3002
+      BACKEND_HOST: backend
+      BACKEND_PORT: 3000
+    depends_on:
+      - backend
+    command: ["node", "server.js"]
+    networks:
+      - petshop-net
+
+  # ============ 前端 2：pet-shop（Nginx 纯静态站点）============
+  pet-shop:
+    image: nginx:alpine
+    container_name: petshop-pet-shop
+    restart: unless-stopped
+    volumes:
+      - ./pet-shop/public:/usr/share/nginx/html:ro
+    ports:
+      - "8000:80"
+    networks:
+      - petshop-net
+
+networks:
+  petshop-net:
+    driver: bridge
+
+volumes:
+  mysql-data:

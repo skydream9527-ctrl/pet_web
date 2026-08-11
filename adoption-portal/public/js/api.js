@@ -96,21 +96,38 @@ const ApiClient = {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    let response = await fetch(`${API_BASE}${url}`, { ...options, headers });
+    let response;
+    try {
+      response = await fetch(`${API_BASE}${url}`, { ...options, headers });
+    } catch (netErr) {
+      // 网络错误兜底
+      showToast('网络连接失败，请稍后重试', 'error');
+      return null;
+    }
 
     if (response.status === 401 && token) {
       const newToken = await this.refreshAccessToken();
       if (newToken) {
         headers['Authorization'] = `Bearer ${newToken}`;
-        response = await fetch(`${API_BASE}${url}`, { ...options, headers });
+        try {
+          response = await fetch(`${API_BASE}${url}`, { ...options, headers });
+        } catch (netErr) {
+          showToast('网络连接失败', 'error');
+          return null;
+        }
       } else {
         window.location.href = '/login.html';
         return null;
       }
     }
 
-    const data = await response.json();
-    return data;
+    try {
+      const data = await response.json();
+      return data;
+    } catch (parseErr) {
+      showToast('服务器响应格式错误', 'error');
+      return null;
+    }
   },
 
   get(url) { return this.request(url, { method: 'GET' }); },
@@ -127,6 +144,75 @@ const ApiClient = {
     this.clearTokens();
   },
 };
+
+
+
+// ===== P2.9 全局加载态 =====
+function showLoading(text = '加载中...') {
+  let mask = document.getElementById('globalLoading');
+  if (!mask) {
+    mask = document.createElement('div');
+    mask.id = 'globalLoading';
+    mask.className = 'loading-mask';
+    mask.innerHTML = `
+      <div class="loading-spinner"></div>
+      <div class="loading-text"></div>
+    `;
+    document.body.appendChild(mask);
+  }
+  mask.querySelector('.loading-text').textContent = text;
+  mask.classList.add('show');
+}
+
+function hideLoading() {
+  const mask = document.getElementById('globalLoading');
+  if (mask) mask.classList.remove('show');
+}
+
+// 带加载态的请求包装
+async function withLoading(promiseOrFn, text = '加载中...') {
+  showLoading(text);
+  try {
+    const result = typeof promiseOrFn === 'function' ? await promiseOrFn() : await promiseOrFn;
+    return result;
+  } finally {
+    hideLoading();
+  }
+}
+
+// ===== P2.10 统一错误处理 =====
+function handleError(err, fallbackMsg = '操作失败') {
+  if (!err) {
+    showToast(fallbackMsg, 'error');
+    return;
+  }
+  // 网络错误
+  if (err instanceof TypeError && err.message.includes('fetch')) {
+    showToast('网络连接失败，请检查网络', 'error');
+    return;
+  }
+  // API 返回的错误对象
+  if (err.message) {
+    showToast(err.message, 'error');
+    return;
+  }
+  if (typeof err === 'string') {
+    showToast(err, 'error');
+    return;
+  }
+  showToast(fallbackMsg, 'error');
+}
+
+// 安全数值（兜底 NaN/undefined）
+function safeNum(val, defaultVal = 0) {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : defaultVal;
+}
+
+// 安全字符串
+function safeStr(val, defaultVal = '') {
+  return (val === null || val === undefined) ? defaultVal : String(val);
+}
 
 function escapeHtml(str) {
   if (str === null || str === undefined) return '';

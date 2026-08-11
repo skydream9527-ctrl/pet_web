@@ -1,0 +1,29 @@
+# 依赖目录（容器内重新安装，避免平台不一致）
+node_modules
+
+# 调试日志
+npm-debug.log
+
+# 环境变量文件（敏感信息不进镜像，.env.example 保留以供参考）
+.env
+.env.local
+
+# 版本控制
+.git
+.gitignore
+
+# 测试相关
+__tests__
+coverage
+
+# 编辑器 / IDE 配置
+.vscode
+.idea
+
+# 文档文件（保留 .env.example，因其非 *.md 不受影响）
+README.md
+*.md
+
+# Docker 配置（避免构建上下文循环）
+Dockerfile
+docker-compose.yml

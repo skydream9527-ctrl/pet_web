@@ -103,18 +103,23 @@ const BattleApp = {
 
   async startBattle(opponentId) {
     if (!confirm('确认挑战？将消耗 20 体力与 10 饱食度')) return;
-    const res = await PetAPI.startBattle(parseInt(this.petId), parseInt(opponentId));
-    if (!res || res.code !== 0) {
-      showToast(res ? res.message : '战斗失败', 'error');
-      return;
+    showLoading('战斗中...');
+    try {
+      const res = await PetAPI.startBattle(parseInt(this.petId), parseInt(opponentId));
+      if (!res || res.code !== 0) {
+        handleError(res, '战斗失败');
+        return;
+      }
+      await this.showBattleResult(res.data);
+      await this.loadPetInfo();
+      await this.loadRecords();
+      await this.loadLeaderboard();
+    } finally {
+      hideLoading();
     }
-    this.showBattleResult(res.data);
-    await this.loadPetInfo();
-    await this.loadRecords();
-    await this.loadLeaderboard();
   },
 
-  showBattleResult(data) {
+  async showBattleResult(data) {
     const resultMap = {
       win: { text: '🎉 胜利', color: '#27ae60', emoji: '🏆' },
       lose: { text: '💔 失败', color: '#e74c3c', emoji: '😢' },
@@ -122,32 +127,119 @@ const BattleApp = {
     };
     const r = resultMap[data.result] || resultMap.draw;
     const content = document.getElementById('battleContent');
+    const petPower = safeNum(data.record && data.record.petPower, this.pet.battlePower || 30);
+    const oppPower = safeNum(data.record && data.record.oppPower, 30);
+    const winRate = data.record && data.record.winRate ? data.record.winRate : 0.5;
+    const petEmoji = (this.pet.species && this.pet.species.emoji) || '🐾';
+    const petName = this.pet.name || '我方';
+    const oppAvatar = (data.record && data.record.oppAvatar) || '🥷';
+    const oppName = (data.record && data.record.oppName) || '对手';
+    const coins = safeNum(data.coinsEarned, 0);
+    const exp = safeNum(data.expEarned, 0);
+    const streak = safeNum(data.streak, 0);
+    const attrGained = data.attrGained || {};
+
+    // 第1阶段：展示双方对阵
     content.innerHTML = `
-      <h2 style="text-align:center;color:${r.color};font-size:32px;margin:16px 0;">${r.emoji} ${r.text}</h2>
-      <div style="text-align:center;margin:16px 0;font-size:14px;color:#666;">
-        战力对比: 我方 ${data.record.petPower} vs 对手 ${data.record.oppPower}<br>
-        胜率: ${(data.record.winRate * 100).toFixed(1)}%
+      <div class="battle-arena">
+        <div class="battle-side battle-left">
+          <div class="battle-emoji battle-pet-emoji">${escapeHtml(petEmoji)}</div>
+          <div class="battle-name">${escapeHtml(petName)}</div>
+          <div class="battle-power">⚔️ ${petPower}</div>
+          <div class="hp-bar"><div class="hp-fill hp-pet" style="width:100%"></div></div>
+        </div>
+        <div class="battle-vs">VS</div>
+        <div class="battle-side battle-right">
+          <div class="battle-emoji battle-opp-emoji">${escapeHtml(oppAvatar)}</div>
+          <div class="battle-name">${escapeHtml(oppName)}</div>
+          <div class="battle-power">⚔️ ${oppPower}</div>
+          <div class="hp-bar"><div class="hp-fill hp-opp" style="width:100%"></div></div>
+        </div>
       </div>
-      ${data.coinsEarned > 0 || data.expEarned > 0 ? `
-        <div style="text-align:center;margin:16px 0;">
-          <div style="font-size:14px;color:#999;">获得奖励</div>
-          <div style="font-size:24px;font-weight:700;color:#f39c12;">💰 +${data.coinsEarned}</div>
-          <div style="font-size:20px;font-weight:700;color:#27ae60;">📈 +${data.expEarned} 经验</div>
-          ${data.attrGained ? `
-            <div style="margin-top:8px;color:#9b59b6;font-weight:600;">
-              ✨ 战力加成: ⚔️+${data.attrGained.force || 0} 🧠+${data.attrGained.intelligence || 0} ✨+${data.attrGained.charm || 0}
+      <div class="battle-log" id="battleLog"></div>
+    `;
+    document.getElementById('battleModal').classList.add('show');
+
+    const logEl = document.getElementById('battleLog');
+    const addLog = (text, cls = '') => {
+      const div = document.createElement('div');
+      div.className = `log-line ${cls}`;
+      div.textContent = text;
+      logEl.appendChild(div);
+      logEl.scrollTop = logEl.scrollHeight;
+    };
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    // 第2阶段：回合动画
+    await sleep(300);
+    addLog(`⚔️ 战斗开始！${petName} vs ${oppName}`, 'log-start');
+    await sleep(500);
+
+    // 模拟 3 回合
+    const rounds = 3;
+    let petHpPct = 100;
+    let oppHpPct = 100;
+    const petHpLoss = Math.min(80, (1 - winRate) * 60);  // 我方损失 HP
+    const oppHpLoss = Math.min(95, winRate * 80);  // 对手损失 HP
+
+    for (let i = 1; i <= rounds; i++) {
+      addLog(`【第 ${i} 回合】`, 'log-round');
+      await sleep(400);
+
+      // 我方攻击
+      const myDmg = Math.round(oppHpLoss / rounds + Math.random() * 5);
+      addLog(`💥 ${petName} 发起攻击，造成 ${myDmg} 点伤害！`, 'log-attack');
+      oppHpPct = Math.max(0, oppHpPct - (myDmg / oppPower * 100));
+      const oppHpFill = document.querySelector('.hp-opp');
+      if (oppHpFill) oppHpFill.style.width = oppHpPct + '%';
+      document.querySelector('.battle-opp-emoji').classList.add('shake');
+      await sleep(500);
+      document.querySelector('.battle-opp-emoji').classList.remove('shake');
+      await sleep(200);
+
+      // 对手反击
+      const oppDmg = Math.round(petHpLoss / rounds + Math.random() * 5);
+      addLog(`💥 ${oppName} 反击，造成 ${oppDmg} 点伤害！`, 'log-defense');
+      petHpPct = Math.max(0, petHpPct - (oppDmg / petPower * 100));
+      const petHpFill = document.querySelector('.hp-pet');
+      if (petHpFill) petHpFill.style.width = petHpPct + '%';
+      document.querySelector('.battle-pet-emoji').classList.add('shake');
+      await sleep(500);
+      document.querySelector('.battle-pet-emoji').classList.remove('shake');
+      await sleep(300);
+    }
+
+    // 第3阶段：结果展示
+    await sleep(500);
+    addLog(`✨ 战斗结束！`, 'log-end');
+    await sleep(800);
+
+    content.innerHTML = `
+      <h2 class="battle-result-title" style="color:${r.color};">${r.emoji} ${r.text}</h2>
+      <div class="battle-compare">
+        <div>我方战力: <strong>${petPower}</strong></div>
+        <div>对手战力: <strong>${oppPower}</strong></div>
+        <div>胜率: <strong>${(winRate * 100).toFixed(1)}%</strong></div>
+      </div>
+      ${(coins > 0 || exp > 0) ? `
+        <div class="battle-rewards">
+          <div class="rewards-title">获得奖励</div>
+          ${coins > 0 ? `<div class="reward-item reward-coins">💰 +${coins}</div>` : ''}
+          ${exp > 0 ? `<div class="reward-item reward-exp">📈 +${exp} 经验</div>` : ''}
+          ${attrGained.force || attrGained.intelligence || attrGained.charm ? `
+            <div class="reward-item reward-attr">
+              ✨ 战力加成: ⚔️+${safeNum(attrGained.force, 0)} 🧠+${safeNum(attrGained.intelligence, 0)} ✨+${safeNum(attrGained.charm, 0)}
             </div>
           ` : ''}
         </div>
       ` : ''}
-      <div style="text-align:center;margin:16px 0;">
-        <span style="padding:4px 12px;background:#ffe5b4;border-radius:4px;font-size:14px;">🔥 连胜 ${data.streak}</span>
+      <div class="battle-streak">
+        <span class="streak-badge">🔥 连胜 ${streak}</span>
       </div>
-      <div style="text-align:center;">
+      <div class="battle-actions">
         <button class="btn btn-primary" onclick="document.getElementById('battleModal').classList.remove('show')">关闭</button>
       </div>
     `;
-    document.getElementById('battleModal').classList.add('show');
   },
 
   async loadRecords() {
