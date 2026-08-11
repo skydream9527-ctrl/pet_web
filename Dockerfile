@@ -5,12 +5,11 @@ FROM node:20-alpine
 # 设置工作目录
 WORKDIR /app
 
-# 先仅复制 package.json，利用 Docker 层缓存加速依赖安装
-COPY package.json ./
+# 先复制依赖清单，利用 Docker 层缓存并保证可重复构建
+COPY package.json package-lock.json ./
 
-# 安装依赖（保留 devDependencies 以便运行 sequelize-cli 迁移命令）
-# 注意：项目无 package-lock.json，使用 npm install 而非 npm ci
-RUN npm install --production=false
+# 安装锁定版本（保留 devDependencies 以便运行 sequelize-cli 迁移命令）
+RUN npm ci --include=dev
 
 # 复制项目其余源代码
 COPY . .
@@ -26,6 +25,6 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
 # 启动命令（sh -c 串联）：
 #   1) sleep 10 等待 MySQL/Redis 完全就绪
 #   2) 执行数据库迁移
-#   3) 执行种子数据
+#   3) 执行项目内置的幂等种子数据脚本
 #   4) 启动 Node 应用
-CMD ["sh", "-c", "sleep 10 && npx sequelize-cli db:migrate && npx sequelize-cli db:seed:all && node src/index.js"]
+CMD ["sh", "-c", "sleep 10 && npm run migrate && npm run seed && node src/index.js"]
