@@ -12,6 +12,7 @@
     "audit:fix": "npm audit fix",
     "lint:security": "npx eslint src/ --ext .js",
     "migrate": "npx sequelize-cli db:migrate",
+    "seed": "node src/scripts/seed.js",
     "migrate:undo": "npx sequelize-cli db:migrate:undo",
     "migrate:undo:all": "npx sequelize-cli db:migrate:undo:all",
     "seed:all": "npx sequelize-cli db:seed:all",
